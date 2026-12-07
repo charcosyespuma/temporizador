@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avisador de cámaras</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Avisador">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: instrumento de campo, sobrio y legible a oscuras
+   IDEA: un intervalómetro por cámara que guía panel a panel
+   PICTURE: la tarjeta de cada cámara con la toma en curso y la cuenta atrás
+   COLOUR and TYPE: gris azulado oscuro, texto blanco, acento coral y ámbar; modo noche opcional en rojo · Barlow Condensed para cifras
+   LAYOUT: cabecera corta, pestañas abajo, una cámara por tarjeta */
+:root{color-scheme:dark;--bg:#0e1116;--panel:#171b23;--line:#2b313d;--ink:#eef1f6;--dim:#a3acbb;--hot:#ff6a55;--amb:#f3c552;--ok:#5fd38d;--in:#10141b;--bar:#262c38}
+body.night{--bg:#070303;--panel:#140707;--line:#3a1212;--ink:#ff5a4a;--dim:#b8463b;--hot:#ff2a1a;--amb:#d98a3a;--ok:#d98a3a;--in:#0d0505;--bar:#2a0b0b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:72px}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:8px}
+button{min-height:44px;padding:0 14px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.num{font-family:"Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.band{padding:14px max(4vw,12px)}
+.off{display:none!important}
+h2{font:600 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-block:10px}
+.top h1{margin:0;font:600 24px/1.05 "Barlow Condensed",sans-serif}
+.top .sub{color:var(--dim);font-size:14px}
+.clock{font-size:clamp(30px,7vw,52px);line-height:1;font-weight:700;color:var(--hot);text-align:right}
+.clock small{display:block;font:500 12px Barlow,sans-serif;color:var(--dim)}
+.gorow{flex-basis:100%;display:flex;gap:10px;align-items:center}
+.gorow .st{font-size:13px;line-height:1.3;color:var(--dim)}
+#go{background:var(--hot);color:#140303;border-color:var(--hot)}#go.on{background:var(--in);color:var(--ink);border-color:var(--line)}
+</style>
+<header class="band top">
+  <div><h1>Avisador</h1><div class="sub" id="plantitle">—</div></div>
+  <div class="clock num" id="clock">--:--:--<small id="clockmode">hora real</small></div>
+  <div class="gorow"><button id="go">Activar avisos</button><span class="st" id="status">Actívalos al llegar: sonido, vibración y pantalla encendida.</span></div>
+</header>
+
+<style>
+.alert{display:none;position:sticky;top:0;z-index:7;background:var(--hot);color:#140303;padding:12px max(4vw,12px);gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.alert.show{display:flex;animation:fl 1s steps(2) 6}
+@keyframes fl{50%{filter:brightness(.6)}}
+.alert b{font:700 23px/1.1 "Barlow Condensed",sans-serif}
+.alert button{background:#140303;color:var(--hot);border-color:#140303}
+.zoom{display:none;position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.93);padding:14px;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.zoom.show{display:flex}.zoom .zw{overflow:auto;max-width:100%;max-height:calc(100vh - 110px)}
+.zoom img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;display:block;cursor:zoom-in}.zoom img.full{max-width:none;max-height:none;cursor:zoom-out}
+.zoom b{font:600 22px "Barlow Condensed",sans-serif}
+body.night img{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-38deg) brightness(.95) contrast(1.15)}
+</style>
+<div class="alert" id="alert" role="alert"><div><b id="alt1"></b><div id="alt2"></div></div><button id="ack">Entendido</button></div>
+<div class="zoom" id="zoom" role="dialog" aria-label="Imagen"><b id="zcap"></b><div class="zw"><img id="zimg" alt=""></div><button id="zclose">Cerrar</button></div>
+
+<style>
+.cams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}
+.cam{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start}
+.cam .txt{display:flex;flex-direction:column;gap:5px}
+.cam h3{margin:0;font:600 21px/1.1 "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;gap:8px}
+.cam h3 span{color:var(--dim);font-size:15px;font-weight:500}
+.pn{font:700 30px/1.05 "Barlow Condensed",sans-serif;color:var(--hot)}
+.pn small{font:500 15px Barlow,sans-serif;color:var(--dim);margin-left:6px}
+.state{font-size:15px;color:var(--dim)}.state b{color:var(--ink)}
+.shot{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.shot .e{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--amb)}
+.shot .k{font-size:17px;color:var(--dim)}.shot .k b{color:var(--ink);font-size:24px;font-family:"Barlow Condensed",sans-serif}
+.cd{font:700 clamp(38px,9vw,54px)/1 "Barlow Condensed",sans-serif}
+.cd small{display:block;font:500 14px Barlow,sans-serif;color:var(--dim);margin-top:2px}
+.prog{height:8px;background:var(--bar);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--hot)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips span{border:1px solid var(--line);border-radius:20px;padding:1px 10px;font-size:15px;color:var(--dim)}.chips .on{border-color:var(--amb);color:var(--amb)}.chips .ok{color:var(--ok);border-color:var(--ok)}
+.det{font-size:15px}
+.next{border-top:1px solid var(--line);padding-top:6px;color:var(--dim);font-size:14px;line-height:1.35}.next b{color:var(--amb)}
+.btns{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.btns .main{background:var(--hot);color:#140303;border-color:var(--hot);flex:1 1 160px;font-size:17px}
+.btns .ok{background:var(--ok);color:#06140c;border-color:var(--ok)}
+.cam .pic{width:104px;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;background:#000}
+@media(min-width:700px){.cam .pic{width:190px}}
+.late{color:var(--amb)!important}
+.fin .pn{color:var(--ok)}
+</style>
+<main class="band" data-v="ahora"><div class="cams" id="cams"></div></main>
+
+<style>
+.vw .grid{display:grid;gap:12px}
+.vw figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+.vw img{width:100%;border-radius:8px;cursor:zoom-in;display:block}
+.vw figcaption,.vw p{color:var(--dim);font-size:15px;margin:6px 0 0}
+</style>
+<section class="band vw" data-v="mapa"><h2>Mapa del plan</h2><p>Toca una imagen para verla entera; tócala otra vez para ampliarla y moverte por ella.</p><div class="grid" id="views"></div></section>
+
+<style>
+.tms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.tmc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.tmc .hd{display:flex;gap:8px;align-items:center}.tmc .hd input{flex:1;min-height:40px;padding:0 10px;font-weight:600}
+.tmc .cfg{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--dim);font-size:15px}
+.tmc .cfg input{width:72px;min-height:44px;padding:0 8px;text-align:right}
+.tmc .big{font-size:clamp(48px,12vw,68px);line-height:1;font-weight:700}
+.tmc .sh{color:var(--dim)}.tmc .sh b{color:var(--amb);font-size:22px}
+.tmc .bt,.tmc .pre{display:flex;gap:8px;flex-wrap:wrap}.tmc .run{background:var(--hot);color:#140303;border-color:var(--hot)}
+.tmc .pre button{min-height:36px;padding:0 10px;font-size:14px;color:var(--dim)}
+.x{min-height:40px;padding:0 12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.bar select{min-height:44px;padding:0 10px;max-width:100%}
+.bar label{color:var(--dim);font-size:15px;display:flex;gap:6px;align-items:center}
+.bar input[type=number]{width:64px;min-height:44px;padding:0 8px}
+</style>
+<section class="band tm" data-v="tiempos"><h2>Temporizadores</h2><p class="state">Independientes del plan: para cualquier serie que quieras contar a mano.</p><div class="tms" id="tms"></div><div class="bar"><button id="addtm">Añadir temporizador</button></div></section>
+
+<style>
+.tl .cg{margin-bottom:16px}.tl h3{font:600 20px "Barlow Condensed",sans-serif;margin:0 0 6px}
+.tl ol{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:6.8em minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.tl .t{font:600 17px "Barlow Condensed",sans-serif}.tl .d{font-size:15px}.tl .d b{font-weight:600}
+.tl li.done{opacity:.45}.tl li.cur{background:var(--panel);border-radius:8px}.tl li.cur .t{color:var(--hot)}
+.tl button{min-height:36px;padding:0 10px;font-size:14px}
+</style>
+<section class="band tl" data-v="noche"><h2>Paneles de la noche</h2><p class="state">«Ir» coloca esa cámara en ese panel, por si te saltas alguno o repites.</p><div id="tl"></div></section>
+
+<style>
+.ed .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.ed .row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;align-items:center}
+.ed input[type=text],.ed input[type=date],.ed input[type=time]{min-height:44px;padding:0 10px}
+.ed input[type=text]{flex:1 1 240px}
+.ed textarea{width:100%;min-height:320px;padding:10px;font-size:14px;line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace}
+.ed p{color:var(--dim);font-size:15px;margin:6px 0}.ed code{color:var(--amb)}
+#err{color:var(--amb);font-size:15px}
+.st{font-size:14px;color:var(--dim)}
+</style>
+<section class="band ed" data-v="plan">
+  <div class="box">
+    <h2>Plan y ajustes</h2>
+    <div class="bar"><select id="plansel" aria-label="Plan"></select>
+      <label>Pausa entre tomas <input id="gap" type="number" min="0" max="30" value="2"> s</label>
+      <label>Avisar de la hora prevista <input id="lead" type="number" min="0" max="30" value="5"> min antes</label>
+      <label><input type="checkbox" id="tick"> Pitido corto en cada toma</label>
+      <button id="test">Probar aviso</button><button id="redbtn">Modo noche (rojo)</button><button id="resetrun">Reiniciar la noche</button></div>
+    <div class="row"><input type="text" id="pname" aria-label="Nombre del plan"><label class="st">Noche que empieza el <input type="date" id="pdate"></label></div>
+    <p>Una línea por panel: <code>HH:MM-HH:MM | Cámara | Panel | Tomas | Detalle | Imagen</code>. Tomas: <code>22x120</code>, o con series cortas <code>22x120 + 15x10 + 15x30</code> (número × segundos); <code>-</code> si es una tarea sin tomas. Las horas son las previstas: la app cuenta las tomas desde que pulsas «Empezar». Horas antes de las 12:00 = madrugada. <code>#</code> = comentario; <code>@vista | img/archivo.jpg | Título</code> = imagen en «Mapa».</p>
+    <textarea id="ptext" spellcheck="false" aria-label="Pasos del plan"></textarea>
+    <div id="err"></div>
+    <div class="row"><button id="save">Guardar cambios</button><button id="dup">Duplicar como plan nuevo</button><button id="reset">Restaurar plan original</button><button id="del">Borrar plan</button></div>
+    <div class="row"><label class="st">Ensayo: reloj a <input type="time" id="simt"></label>
+      <select id="simspeed" aria-label="Velocidad"><option value="1">1×</option><option value="10">10×</option><option value="60">60×</option></select>
+      <button id="sim">Ensayar</button><button id="real">Hora real</button></div>
+    <p>En el ensayo todo va más rápido, también las tomas, para comprobar los avisos en casa. En el campo deja la app abierta en primer plano: con la pantalla bloqueada el móvil puede silenciarla.</p>
+  </div>
+</section>
+
+<nav class="nav" aria-label="Secciones"><button data-go="ahora" id="nv-ahora">Ahora</button><button data-go="mapa" id="nv-mapa">Mapa</button><button data-go="tiempos" id="nv-tiempos">Tiempos</button><button data-go="noche" id="nv-noche">Noche</button><button data-go="plan" id="nv-plan">Plan</button></nav>
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav button{border:0;border-radius:0;background:none;min-height:56px;color:var(--dim);font:600 15px Barlow,sans-serif;padding:0 2px}
+.nav button.on{color:var(--hot);box-shadow:inset 0 3px 0 var(--hot)}.nav button[hidden]{display:none}
+</style>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const mmss=ms=>{ms=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(ms/3600),m=Math.floor(ms%3600/60),s=ms%60;return(h?h+':'+pad(m):m)+':'+pad(s)};
+const hmin=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+' h '+pad(m%60)+' min':m+' min'};
+let view='ahora';
+function show(v){view=v;document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('off',x.dataset.v!==v));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));window.scrollTo(0,0);try{history.replaceState(null,'','#'+v)}catch(e){}}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.go));
+show(['ahora','mapa','tiempos','noche','plan'].includes(location.hash.slice(1))?location.hash.slice(1):'ahora');
+const PRESETS=[
+{id:'izana',name:'Arco de invierno · Izaña · 9→10 dic',date:'2026-12-09',text:`# Arco de invierno sobre el Teide · composición 03:52
+@vista | img/Arco_Izana_9-10_RGB.jpg | Arco completo · suelo y paneles RGB (22 mm)
+@vista | img/Arco_Izana_9-10_Ha.jpg | Arco completo · paneles Hα (35 mm)
+# Horario | Cámara | Paso | Tomas | Detalle | Imagen
+18:28-18:31 | Suelo Z6 III | S1 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 330° · pie norte del arco · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:31-18:34 | Suelo Z6 III | S2 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 306° · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:34-18:37 | Suelo Z6 III | S3 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 282° · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:37-18:40 | Suelo Z6 III | S4 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 258° · Teide en el centro · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:40-18:43 | Suelo Z6 III | S5 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 234° · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:43-18:46 | Suelo Z6 III | S6 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 210° · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:46-18:49 | Suelo Z6 III | S7 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 186° · pie sur del arco · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+19:37-21:41 | Hα 35 mm | H1 | 62x120 | AR 01h40m +60° · Casiopea: Corazón, Alma, Pacman, Burbuja | img/iz_h1.jpg
+21:41-23:41 | Hα 35 mm | H2 | 60x120 | AR 04h50m +34° · Perseo y Auriga: California, IC 405/410, Simeis 147 | img/iz_h2.jpg
+23:41-01:41 | Hα 35 mm | H3 | 55x120 + 15x10 + 15x30 | AR 05h30m +1° · Orión: M42, Barnard, Lambda Ori; al final las cortas de M42 | img/iz_h3.jpg
+01:41-03:31 | Hα 35 mm | H4 | 55x120 | AR 06h35m +12° · Monoceros y Géminis: Roseta, NGC 2264, IC 443 | img/iz_h4.jpg
+03:31-04:41 | Hα 35 mm | H5 | 35x120 | AR 07h20m −18° · Can Mayor y Popa: Gaviota, Thor, Sh2-310 | img/iz_h5.jpg
+04:41-06:07 | Hα 35 mm | H6 | 43x120 | AR 08h20m −40° · Popa y Vela: Resto de Vela, Gum | img/iz_h6.jpg
+03:15-03:29 | RGB 22 mm | Preparación | - | Puesta en estación del Polaris, enfoque y encuadrar R1 (330°, +38°) | img/iz_r1.jpg
+03:29-03:35 | RGB 22 mm | R1 | 6x60 | az 330° · +38° · 22 mm vertical | img/iz_r1.jpg
+03:35-03:41 | RGB 22 mm | R2 | 6x60 | az 306° · +38° | img/iz_r2.jpg
+03:41-03:47 | RGB 22 mm | R3 | 6x60 | az 282° · +38° | img/iz_r3.jpg
+03:47-03:53 | RGB 22 mm | R4 | 6x60 | az 258° · +38° · Teide centrado | img/iz_r4.jpg
+03:53-04:03 | RGB 22 mm | R5 | 6x60 + 3x10 + 3x30 | az 234° · +38° · Orión; al final las cortas de M42 | img/iz_r5.jpg
+04:03-04:09 | RGB 22 mm | R6 | 6x60 | az 210° · +38° | img/iz_r6.jpg
+04:09-04:15 | RGB 22 mm | R7 | 6x60 | az 186° · +38° | img/iz_r7.jpg`},
+{id:'nieves',name:'Orión, Sirio y la Gaviota · Pico de las Nieves · 6→7 dic',date:'2026-12-06',text:`# Composición 23:19 · mirando a 126° (SE)
+# Horario | Cámara | Paso | Tomas | Detalle | Imagen
+21:15-22:15 | Hα 35 mm | Montaje | - | Puesta en estación, reenfoque con aumento con el filtro, prueba | img/nv_ha.jpg
+22:15-01:30 | Hα 35 mm | Hα | 97x120 | AR 6h23m / Dec −6° | img/nv_ha.jpg
+01:30-01:40 | Hα 35 mm | M42 corta | 15x20 | M42 culmina a las 01:34 | img/nv_ha.jpg
+01:40-06:10 | Hα 35 mm | Hα | 135x120 | Hasta que clarea | img/nv_ha.jpg
+22:30-22:40 | Suelo Z6 III | Suelo | 4x60 | 14-24 a 24 mm vertical · az 126° · +30° · ISO 3200, f/2,8 |
+22:45-23:15 | RGB 24 mm | Preparación | - | Puesta en estación · mismo encuadre que el suelo | img/nv_rgb.jpg
+23:19-23:52 | RGB 24 mm | Cielo RGB | 30x60 | La primera toma fija la composición | img/nv_rgb.jpg
+23:52-23:57 | RGB 24 mm | M42 corta | 10x15 | Mismo encuadre | img/nv_rgb.jpg`}];
+// ---- almacenamiento
+const K='avisador11';
+let store={plans:PRESETS.map(p=>({...p})),cur:'izana',gap:2,lead:5,tick:false,run:{}};
+try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s&&Array.isArray(s.plans)&&s.plans.length)store=Object.assign(store,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(K,JSON.stringify(store))}catch(e){}};
+const plan=()=>store.plans.find(p=>p.id===store.cur)||store.plans[0];
+// ---- reloj (real o ensayo)
+let simBase=null,simReal=0,speed=1;
+const nowMs=()=>simBase?simBase+(Date.now()-simReal)*speed:Date.now();
+// ---- plan
+function parseSer(t){const out=[];(t||'').split('+').forEach(x=>{const m=x.trim().match(/^(\d+)\s*[x×]\s*(\d+)\s*s?$/i);if(m)out.push({n:+m[1],e:+m[2]})});return out}
+let steps=[],cams=[],byCam={};
+function parse(p){const out=[],bad=[],views=[];const [Y,M,D]=p.date.split('-').map(Number);
+  const mk=(h,m)=>{const d=new Date(Y,M-1,D,h,m,0);if(h<12)d.setDate(d.getDate()+1);return d};
+  p.text.split('\n').forEach((ln,i)=>{const l=ln.trim();if(!l||l.startsWith('#'))return;
+    if(l.startsWith('@')){const v=l.split('|').map(x=>x.trim());if(v[1])views.push({src:v[1],cap:v[2]||''});return}
+    const f=l.split('|').map(x=>x.trim());const m=(f[0]||'').match(/^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/);
+    if(!m||f.length<3||!f[1]||!f[2]){bad.push(i+1);return}
+    const a=mk(+m[1],+m[2]);let b=mk(+m[3],+m[4]);if(b<=a)b=new Date(b.getTime()+864e5);
+    let ser=[],det='',img='';if(f.length>=4&&(parseSer(f[3]).length||f[3]==='-')){ser=parseSer(f[3]);det=f[4]||'';img=f[5]||''}else det=f.slice(3).join(' · ');
+    out.push({a,b,cam:f[1],name:f[2],ser,det,img})});
+  out.sort((x,y)=>x.a-y.a);return{out,bad,views}}
+const serTxt=ser=>ser.map(x=>x.n+' × '+x.e+' s').join(' + ');
+const totalMs=st=>st.ser.reduce((s,x)=>s+x.n*(x.e+store.gap)*1000,0);
+// ---- estado de ejecución por cámara: {i: índice del panel, st: inicio (ms) o null, acc: ms acumulados, done:[índices]}
+const R=c=>{const k=plan().id+'|'+c;if(!store.run[k])store.run[k]={i:0,st:null,acc:0,done:[],fired:{}};return store.run[k]};
+const elapsed=r=>r.acc+(r.st!==null?nowMs()-r.st:0);
+function where(st,ms){// devuelve serie y toma en curso
+  let t=0;for(let j=0;j<st.ser.length;j++){const x=st.ser[j],T=(x.e+store.gap)*1000,d=x.n*T;
+    if(ms<t+d){const k=Math.floor((ms-t)/T);const inShot=ms-t-k*T;return{j,k:k+1,x,left:x.e*1000-inShot,serLeft:t+d-ms,serEnd:t+d}}t+=d}
+  return null}
+// ---- avisos
+let ac=null,wake=null,active=false;
+function beep(f,n){if(!ac)return;let t=ac.currentTime;for(let k=0;k<n;k++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='square';g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.linearRampToValueAtTime(0,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3);t+=.4}}
+const TONES=[880,660,1100,520];
+function notify(t1,t2,ci,strong){$('alt1').textContent=t1;$('alt2').textContent=t2;const al=$('alert');al.classList.remove('show');void al.offsetWidth;al.classList.add('show');
+  beep(TONES[ci%TONES.length],strong?4:2);try{navigator.vibrate&&navigator.vibrate(strong?[400,150,400,150,400]:[250,120,250])}catch(e){}
+  try{if(window.Notification&&Notification.permission==='granted')new Notification(t1,{body:t2})}catch(e){}}
+async function audioOn(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){}}
+async function wakeOn(){try{if(navigator.wakeLock){wake=await navigator.wakeLock.request('screen');return true}}catch(e){}return false}
+document.addEventListener('visibilitychange',()=>{if(active&&document.visibilityState==='visible')wakeOn()});
+$('go').onclick=async()=>{if(active){active=false;$('go').textContent='Activar avisos';$('go').classList.remove('on');try{wake&&wake.release()}catch(e){}$('status').textContent='Avisos parados.';return}
+  await audioOn();const w=await wakeOn();try{if(window.Notification&&Notification.permission==='default')await Notification.requestPermission()}catch(e){}
+  active=true;$('go').textContent='Parar avisos';$('go').classList.add('on');$('status').textContent='Avisos activos · pantalla encendida '+(w?'sí':'no: quita el bloqueo automático a mano');};
+$('test').onclick=async()=>{await audioOn();notify('Prueba de aviso','Así suena y vibra cada cambio.',0,true)};
+$('ack').onclick=()=>$('alert').classList.remove('show');
+const once=(r,key,fn)=>{if(!r.fired[key]){r.fired[key]=1;persist();if(active)fn()}};
+// ---- acciones
+function act(c,a){const r=R(c),list=byCam[c],st=list[r.i];if(!st)return;audioOn();
+  if(a==='start'){r.st=nowMs();r.acc=0;r.fired={}}
+  if(a==='pause'){r.acc+=nowMs()-r.st;r.st=null}
+  if(a==='resume'){r.st=nowMs()}
+  if(a==='restart'){r.st=null;r.acc=0;r.fired={}}
+  if(a==='done'||a==='skip'){if(a==='done'&&!r.done.includes(r.i))r.done.push(r.i);r.i=Math.min(list.length,r.i+1);r.st=null;r.acc=0;r.fired={}}
+  persist();draw()}
+function goTo(c,i){const r=R(c);r.i=i;r.st=null;r.acc=0;r.fired={};persist();show('ahora');draw()}
+// ---- dibujo
+function load(){const p=plan(),r=parse(p);steps=r.out;cams=[...new Set(steps.map(s=>s.cam))];byCam={};cams.forEach(c=>byCam[c]=steps.filter(s=>s.cam===c));
+  $('plantitle').textContent=p.name;$('err').textContent=r.bad.length?'No entiendo las líneas: '+r.bad.join(', '):'';
+  $('plansel').innerHTML=store.plans.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${esc(x.name)}</option>`).join('');
+  $('pname').value=p.name;$('pdate').value=p.date;$('ptext').value=p.text;$('gap').value=store.gap;$('lead').value=store.lead;$('tick').checked=!!store.tick;
+  $('views').innerHTML=r.views.map(v=>`<figure><img src="${esc(v.src)}" alt="${esc(v.cap)}" data-big="${esc(v.src)}" data-cap="${esc(v.cap)}"><figcaption>${esc(v.cap)}</figcaption></figure>`).join('');
+  $('nv-mapa').hidden=!r.views.length;if(!r.views.length&&view==='mapa')show('ahora');
+  $('cams').innerHTML=cams.map((c,ci)=>`<article class="cam" id="cam${ci}"><div class="txt"></div><img class="pic" alt="" hidden><div class="btns"></div></article>`).join('')||'<p class="state">El plan no tiene pasos. Ábrelo en «Plan».</p>';
+  draw();drawTL()}
+function card(c,ci){const r=R(c),list=byCam[c],st=list[r.i],el=$('cam'+ci);if(!el)return;
+  const N=list.length,now=nowMs();let h=`<h3>${esc(c)}<span>${Math.min(r.i+1,N)} de ${N}</span></h3>`,b='',pic='',cap='';
+  if(!st){el.className='cam fin';h+=`<div class="pn">Todo hecho</div><div class="state">No quedan paneles para esta cámara.</div>`;b=`<button data-c="${ci}" data-a="back">Volver al último</button>`}
+  else{pic=st.img;cap=st.name;const tot=totalMs(st),ms=elapsed(r),running=r.st!==null,started=running||r.acc>0;
+    const late=!started&&now>st.a.getTime();
+    h+=`<div class="pn">${esc(st.name)}<small>previsto ${hm(st.a)}–${hm(st.b)}</small></div>`;
+    if(!st.ser.length){el.className='cam';h+=`<div class="det">${esc(st.det)}</div>`;
+      h+=`<div class="state ${late?'late':''}">${late?'Ya es la hora prevista':'Empieza a las <b class="num">'+hm(st.a)+'</b> · faltan <b>'+hmin(st.a.getTime()-now)+'</b>'}</div>`;
+      b=`<button class="main ok" data-c="${ci}" data-a="done">Hecho · siguiente</button>`}
+    else if(!started){el.className='cam';
+      h+=`<div class="shot"><span class="e">${esc(serTxt(st.ser))}</span></div><div class="det">${esc(st.det)}</div>`;
+      h+=`<div class="state ${late?'late':''}">${late?'Hora prevista pasada: empieza cuando estés listo':'Hora prevista <b class="num">'+hm(st.a)+'</b> · faltan <b>'+hmin(st.a.getTime()-now)+'</b>'} · dura ${hmin(tot)}</div>`;
+      b=`<button class="main" data-c="${ci}" data-a="start">Empezar ${esc(st.name)}</button><button data-c="${ci}" data-a="skip">Saltar</button>`}
+    else{const w=where(st,ms);
+      if(!w){el.className='cam fin';h+=`<div class="state"><b>Panel terminado.</b> ${esc(serTxt(st.ser))}</div>`;b=`<button class="main ok" data-c="${ci}" data-a="done">Siguiente panel</button><button data-c="${ci}" data-a="restart">Repetir</button>`}
+      else{el.className='cam';
+        h+=`<div class="shot"><span class="e">${w.x.e} s</span><span class="k">toma <b>${w.k}</b> de ${w.x.n}</span></div>`;
+        if(st.ser.length>1)h+=`<div class="chips">${st.ser.map((x,j)=>`<span class="num${j===w.j?' on':j<w.j?' ok':''}">${x.n} × ${x.e} s</span>`).join('')}</div>`;
+        h+=`<div class="cd num">${w.left>0?mmss(w.left):'pausa'}<small>de esta toma · el panel termina en ${mmss(tot-ms)}${running?'':' (en pausa)'}</small></div><div class="prog"><i style="width:${(ms/tot*100).toFixed(1)}%"></i></div><div class="det">${esc(st.det)}</div>`;
+        b=running?`<button data-c="${ci}" data-a="pause">Pausa</button>`:`<button class="main" data-c="${ci}" data-a="resume">Seguir</button>`;
+        b+=`<button data-c="${ci}" data-a="restart">Reiniciar panel</button><button data-c="${ci}" data-a="done">Terminar ya</button>`}}
+    const nx=list[r.i+1];if(nx)h+=`<div class="next">Después: <b>${esc(nx.name)}</b>${nx.ser.length?' · '+esc(serTxt(nx.ser)):''} · ${esc(nx.det)}</div>`}
+  el.querySelector('.txt').innerHTML=h;const bb=el.querySelector('.btns');if(bb.dataset.k!==b){bb.innerHTML=b;bb.dataset.k=b}
+  const im=el.querySelector('img');if(pic){if(im.getAttribute('src')!==pic)im.src=pic;im.hidden=false;im.dataset.big=pic;im.dataset.cap=cap;im.alt='Lo que debe verse en '+cap}else im.hidden=true}
+function checkAlerts(){cams.forEach((c,ci)=>{const r=R(c),list=byCam[c],st=list[r.i];if(!st)return;const now=nowMs();
+  const started=r.st!==null||r.acc>0;
+  if(!started){const L=store.lead*6e4;if(L&&now>=st.a.getTime()-L&&now<st.a.getTime())once(r,'pre',()=>notify(`${c}: en ${Math.max(1,Math.round((st.a.getTime()-now)/6e4))} min toca ${st.name}`,`${st.ser.length?serTxt(st.ser)+' · ':''}${st.det}`,ci,false));
+    if(now>=st.a.getTime())once(r,'due',()=>notify(`${c}: hora de ${st.name}`,`${st.ser.length?serTxt(st.ser)+' · ':''}${st.det}`,ci,true));return}
+  if(r.st===null)return;const ms=elapsed(r),w=where(st,ms);
+  if(!w){const nx=list[r.i+1];once(r,'end',()=>notify(`${c}: ${st.name} terminado`,nx?`Mueve a ${nx.name}: ${nx.ser.length?serTxt(nx.ser)+' · ':''}${nx.det}`:'Era el último panel de esta cámara.',ci,true));return}
+  if(store.tick&&w.k>1)once(r,'t'+w.j+'_'+w.k,()=>{beep(1320,1);try{navigator.vibrate&&navigator.vibrate(100)}catch(e){}});
+  const nxs=st.ser[w.j+1];if(nxs){if(w.serLeft<=6e4&&w.serLeft>0)once(r,'sp'+w.j,()=>notify(`${c}: en 1 min cambia a ${nxs.e} s`,`${st.name} · luego ${nxs.n} tomas de ${nxs.e} s`,ci,false))}
+  if(w.j>0)once(r,'sc'+w.j,()=>notify(`${c}: CAMBIA A ${w.x.e} s · ${w.x.n} tomas`,`${st.name} · serie corta para no quemar el núcleo`,ci,true));
+  const tot=totalMs(st);if(tot-ms<=6e4)once(r,'pe',()=>notify(`${c}: ${st.name} termina en 1 min`,list[r.i+1]?'Prepárate para '+list[r.i+1].name:'Último panel',ci,false));
+})}
+function draw(){const t=new Date(nowMs());$('clock').firstChild.nodeValue=pad(t.getHours())+':'+pad(t.getMinutes())+':'+pad(t.getSeconds());$('clockmode').textContent=simBase?'ensayo '+speed+'×':'hora real';
+  cams.forEach(card)}
+function drawTL(){$('tl').innerHTML=cams.map((c,ci)=>{const r=R(c);return `<div class="cg"><h3>${esc(c)}</h3><ol>${byCam[c].map((s,i)=>`<li class="${r.done.includes(i)?'done':i===r.i?'cur':''}"><span class="t num">${hm(s.a)}–${hm(s.b)}</span><span class="d">${s.img?`<img class="th" src="${esc(s.img)}" alt="" data-big="${esc(s.img)}" data-cap="${esc(s.name)}" style="width:36px;height:36px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px;cursor:zoom-in">`:''}<b>${esc(s.name)}</b>${s.ser.length?' · <span class="num">'+esc(serTxt(s.ser))+'</span>':''} · ${esc(s.det)}</span><button data-go2="${ci}|${i}">Ir</button></li>`).join('')}</ol></div>`}).join('')}
+document.addEventListener('click',e=>{const bt=e.target.closest('button[data-a]');if(bt){const c=cams[+bt.dataset.c];if(bt.dataset.a==='back'){const r=R(c);r.i=Math.max(0,byCam[c].length-1);r.st=null;r.acc=0;r.fired={};persist();draw()}else act(c,bt.dataset.a);drawTL();return}
+  const g=e.target.closest('button[data-go2]');if(g){const [ci,i]=g.dataset.go2.split('|').map(Number);goTo(cams[ci],i);drawTL();return}
+  const im=e.target.closest('[data-big]');if(im&&im.id!=='zimg'){$('zimg').classList.remove('full');$('zimg').src=im.dataset.big;$('zcap').textContent=im.dataset.cap||'';$('zoom').classList.add('show')}});
+$('zimg').onclick=()=>$('zimg').classList.toggle('full');$('zclose').onclick=()=>$('zoom').classList.remove('show');$('zoom').onclick=e=>{if(e.target.id==='zoom')$('zoom').classList.remove('show')};
+setInterval(()=>{checkAlerts();draw()},500);
+// ---- ajustes y plan
+$('plansel').onchange=()=>{store.cur=$('plansel').value;persist();load()};
+$('gap').onchange=()=>{store.gap=Math.max(0,Math.min(30,+$('gap').value||0));persist();draw()};
+$('lead').onchange=()=>{store.lead=Math.max(0,Math.min(30,+$('lead').value||0));persist()};
+$('tick').onchange=()=>{store.tick=$('tick').checked;persist()};
+$('resetrun').onclick=()=>{Object.keys(store.run).filter(k=>k.startsWith(plan().id+'|')).forEach(k=>delete store.run[k]);persist();load()};
+$('save').onclick=()=>{const p=plan();p.name=$('pname').value.trim()||'Plan sin nombre';p.date=$('pdate').value||p.date;p.text=$('ptext').value;persist();load()};
+$('dup').onclick=()=>{const p=plan();const n={id:'p'+Date.now(),name:($('pname').value.trim()||p.name)+' (copia)',date:$('pdate').value||p.date,text:$('ptext').value};store.plans.push(n);store.cur=n.id;persist();load()};
+$('reset').onclick=()=>{const p=plan(),o=PRESETS.find(x=>x.id===p.id);if(!o){$('err').textContent='Este plan no tiene versión original.';return}Object.assign(p,{...o});persist();load()};
+$('del').onclick=()=>{if(store.plans.length<2){$('err').textContent='Tiene que quedar al menos un plan.';return}store.plans=store.plans.filter(x=>x.id!==store.cur);store.cur=store.plans[0].id;persist();load()};
+const freeze=()=>{const n=nowMs();Object.values(store.run).forEach(r=>{if(r.st!==null){r.acc+=n-r.st;r.st=null;r.wasRun=1}})};const thaw=()=>{const n=nowMs();Object.values(store.run).forEach(r=>{if(r.wasRun){r.st=n;delete r.wasRun}});persist()};
+$('sim').onclick=()=>{freeze();const v=$('simt').value;const base=new Date(nowMs());if(v){const [h,m]=v.split(':').map(Number);const [Y,M,D]=plan().date.split('-').map(Number);const d=new Date(Y,M-1,D,h,m,0);if(h<12)d.setDate(d.getDate()+1);simBase=d.getTime()}else simBase=base.getTime();simReal=Date.now();speed=+$('simspeed').value;thaw();draw()};
+$('real').onclick=()=>{freeze();simBase=null;speed=1;thaw();draw()};
+const setRed=v=>{document.body.classList.toggle('night',v);$('redbtn').textContent=v?'Colores normales':'Modo noche (rojo)';try{localStorage.setItem('avisador_night',v?'1':'0')}catch(e){}};
+let red=false;try{red=localStorage.getItem('avisador_night')==='1'}catch(e){}setRed(red);$('redbtn').onclick=()=>{red=!red;setRed(red)};
+// ---- temporizadores
+let TM=[{name:'Hα',n:55,e:120,g:2},{name:'RGB',n:6,e:60,g:2}];
+try{const t=JSON.parse(localStorage.getItem('avisador_tm')||'null');if(Array.isArray(t)&&t.length)TM=t}catch(e){}
+TM.forEach(t=>{t.st=null;t.acc=0;t.run=false;t.lastK=0});
+const saveTM=()=>{try{localStorage.setItem('avisador_tm',JSON.stringify(TM.map(({name,n,e,g})=>({name,n,e,g}))))}catch(e){}};
+const el=(t,i)=>{const T=(t.e+t.g)*1000,tot=t.n*T-t.g*1000,ms=t.acc+(t.run?Date.now()-t.st:0);return{T,tot,ms:Math.min(ms,tot)}};
+function drawTM(){$('tms').innerHTML=TM.map((t,i)=>`<article class="tmc" data-i="${i}">
+ <div class="hd"><input aria-label="Nombre" value="${esc(t.name)}" data-f="name"><button class="x" data-a="del" aria-label="Quitar">✕</button></div>
+ <div class="cfg"><input type="number" min="1" max="999" value="${t.n}" data-f="n" aria-label="Tomas"> tomas de <input type="number" min="1" max="3600" value="${t.e}" data-f="e" aria-label="Segundos"> s · pausa <input type="number" min="0" max="120" value="${t.g}" data-f="g" aria-label="Pausa"> s</div>
+ <div class="pre">${[[1,120],[1,60],[15,10],[15,30],[15,20]].map(([n,e])=>`<button data-a="pre" data-n="${n}" data-e="${e}">${n>1?n+' × ':''}${e} s</button>`).join('')}</div>
+ <div class="big num" id="tb${i}">0:00</div><div class="sh" id="ts${i}"></div>
+ <div class="prog"><i id="tp${i}" style="width:0"></i></div>
+ <div class="bt"><button class="run" data-a="go" id="tg${i}">Iniciar</button><button data-a="reset">Reiniciar</button></div></article>`).join('');tickTM()}
+function tickTM(){TM.forEach((t,i)=>{const b=$('tb'+i);if(!b)return;const {T,tot,ms}=el(t);
+  const k=Math.min(t.n,Math.floor(ms/T)+1),inShot=ms-(k-1)*T,expLeft=t.e*1000-inShot;
+  const done=ms>=tot&&(t.acc>0||t.run);
+  if(done){b.textContent='Fin';$('ts'+i).innerHTML=`<b>${t.n}</b> tomas de ${t.e} s terminadas`}
+  else if(!t.run&&!t.acc){b.textContent=mmss(t.e*1000);$('ts'+i).innerHTML=`${t.n} tomas · total ${mmss(tot)}`}
+  else{b.textContent=expLeft>0?mmss(Math.ceil(expLeft/1000)*1000):'pausa';$('ts'+i).innerHTML=`toma <b>${k}</b> de ${t.n} · quedan ${mmss(tot-ms)}`}
+  $('tp'+i).style.width=(tot?ms/tot*100:0).toFixed(1)+'%';$('tg'+i).textContent=t.run?'Pausa':(t.acc&&!done?'Seguir':'Iniciar');
+  if(t.run){const fin=Math.min(t.n,Math.floor((ms+t.g*1000)/T));
+    if(done){t.run=false;t.acc=tot;notify(`${t.name}: serie terminada`,`${t.n} tomas de ${t.e} s`,1,true);$('tg'+i).textContent='Iniciar'}
+    else if(fin>t.lastK){t.lastK=fin;beep(1320,1);try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}}
+})}
+setInterval(tickTM,250);
+$('tms').addEventListener('input',e=>{const c=e.target.closest('.tmc');if(!c||!e.target.dataset.f)return;const t=TM[+c.dataset.i],f=e.target.dataset.f;
+  t[f]=f==='name'?e.target.value:Math.max(f==='g'?0:1,+e.target.value||0);saveTM();if(f!=='name')tickTM()});
+$('tms').addEventListener('click',async e=>{const btn=e.target.closest('button');const c=e.target.closest('.tmc');if(!btn||!c)return;const i=+c.dataset.i,t=TM[i],a=btn.dataset.a;
+  if(a==='go'){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(err){}
+    const {tot}=el(t);if(t.acc>=tot){t.acc=0;t.lastK=0}
+    if(t.run){t.acc+=Date.now()-t.st;t.run=false}else{t.st=Date.now();t.run=true}tickTM()}
+  if(a==='reset'){t.run=false;t.acc=0;t.lastK=0;tickTM()}
+  if(a==='del'){TM.splice(i,1);saveTM();drawTM()}
+  if(a==='pre'){t.n=+btn.dataset.n;t.e=+btn.dataset.e;t.run=false;t.acc=0;t.lastK=0;saveTM();drawTM()}});
+$('addtm').onclick=()=>{TM.push({name:'Temporizador '+(TM.length+1),n:1,e:60,g:2,st:null,acc:0,run:false,lastK:0});saveTM();drawTM()};
+drawTM();
+load();
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')}catch(e){}
+}
+</script>
+</body>
+</html>
