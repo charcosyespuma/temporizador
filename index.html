@@ -43,13 +43,13 @@ h2{font:600 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
 .clock{font-size:clamp(30px,7vw,52px);line-height:1;font-weight:700;color:var(--hot);text-align:right}
 .clock small{display:block;font:500 12px Barlow,sans-serif;color:var(--dim)}
 .gorow{flex-basis:100%;display:flex;gap:10px;align-items:center}
-.gorow .st{font-size:13px;line-height:1.3;color:var(--dim)}
+.gorow{flex-wrap:wrap}.gorow .st{font-size:13px;line-height:1.3;color:var(--dim);flex:1 1 12em}
 #go{background:var(--hot);color:#140303;border-color:var(--hot)}#go.on{background:var(--in);color:var(--ink);border-color:var(--line)}
 </style>
 <header class="band top">
   <div><h1>Avisador</h1><div class="sub" id="plantitle">—</div></div>
   <div class="clock num" id="clock">--:--:--<small id="clockmode">hora real</small></div>
-  <div class="gorow"><button id="go">Activar avisos</button><span class="st" id="status">Actívalos al llegar: sonido, vibración y pantalla encendida.</span></div>
+  <div class="gorow"><button id="go">Activar avisos</button><button id="nightbtn">Modo noche</button><span class="st" id="status">Actívalos al llegar: sonido, vibración y pantalla encendida.</span></div>
 </header>
 
 <style>
@@ -361,8 +361,8 @@ $('del').onclick=()=>{if(store.plans.length<2){$('err').textContent='Tiene que q
 const freeze=()=>{const n=nowMs();Object.values(store.run).forEach(r=>{if(r.st!==null){r.acc+=n-r.st;r.st=null;r.wasRun=1}})};const thaw=()=>{const n=nowMs();Object.values(store.run).forEach(r=>{if(r.wasRun){r.st=n;delete r.wasRun}});persist()};
 $('sim').onclick=()=>{freeze();const v=$('simt').value;const base=new Date(nowMs());if(v){const [h,m]=v.split(':').map(Number);const [Y,M,D]=plan().date.split('-').map(Number);const d=new Date(Y,M-1,D,h,m,0);if(h<12)d.setDate(d.getDate()+1);simBase=d.getTime()}else simBase=base.getTime();simReal=Date.now();speed=+$('simspeed').value;thaw();draw()};
 $('real').onclick=()=>{freeze();simBase=null;speed=1;thaw();draw()};
-const setRed=v=>{document.body.classList.toggle('night',v);$('redbtn').textContent=v?'Colores normales':'Modo noche (rojo)';try{localStorage.setItem('avisador_night',v?'1':'0')}catch(e){}};
-let red=false;try{red=localStorage.getItem('avisador_night')==='1'}catch(e){}setRed(red);$('redbtn').onclick=()=>{red=!red;setRed(red)};
+const setRed=v=>{document.body.classList.toggle('night',v);$('redbtn').textContent=v?'Colores normales':'Modo noche (rojo)';$('nightbtn').textContent=v?'Colores normales':'Modo noche';try{localStorage.setItem('avisador_night',v?'1':'0')}catch(e){}};
+let red=false;try{red=localStorage.getItem('avisador_night')==='1'}catch(e){}setRed(red);$('redbtn').onclick=$('nightbtn').onclick=()=>{red=!red;setRed(red)};
 // ---- temporizadores
 let TM=[{name:'Hα',n:55,e:120,g:2},{name:'RGB',n:6,e:60,g:2}];
 try{const t=JSON.parse(localStorage.getItem('avisador_tm')||'null');if(Array.isArray(t)&&t.length)TM=t}catch(e){}
