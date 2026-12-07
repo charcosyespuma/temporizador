@@ -217,7 +217,7 @@ const PRESETS=[
 04:41-06:07 | Hα 35 mm | H6 | 43x120 | AR 08h20m −40° · Popa y Vela: Resto de Vela, Gum | img/iz_h6.jpg
 03:15-03:33 | RGB 22 mm | Preparación | - | Puesta en estación del Polaris, enfoque y programar la panorámica: 6 posiciones de 330° a 160° cada 34° (40 % de solape), vertical +38°, 6 × 60 s por posición | img/iz_p1.jpg
 03:33-04:12 | RGB 22 mm | Panorámica | pano 330,296,262,228,194,160 · 6x60 · pausa 4 | Benro Polaris automático · 22 mm vertical +38° · Teide en la posición 3, Orión en la 4 | img/iz_p{n}.jpg
-04:12-04:16 | RGB 22 mm | M42 corta | 3x10 + 3x30 | Vuelve a 228° (posición 4), mismo encuadre | img/iz_p4.jpg`},
+04:12-04:16 | RGB 22 mm | M42 corta | 3x10 + 3x30 | Con el control manual del Polaris apunta a ojo a Orión, M42 cerca del centro; no hace falta el mismo encuadre | img/iz_p4.jpg`},
 {id:'nieves',name:'Orión, Sirio y la Gaviota · Pico de las Nieves · 6→7 dic',date:'2026-12-06',text:`# Composición 23:19 · mirando a 126° (SE)
 # Horario | Cámara | Paso | Tomas | Detalle | Imagen
 21:15-22:15 | Hα 35 mm | Montaje | - | Puesta en estación, reenfoque con aumento con el filtro, prueba | img/nv_ha.jpg
@@ -229,7 +229,7 @@ const PRESETS=[
 23:19-23:52 | RGB 24 mm | Cielo RGB | 30x60 | La primera toma fija la composición | img/nv_rgb.jpg
 23:52-23:57 | RGB 24 mm | M42 corta | 10x15 | Mismo encuadre | img/nv_rgb.jpg`}];
 // ---- almacenamiento
-const K='avisador12';
+const K='avisador13';
 let store={plans:PRESETS.map(p=>({...p})),cur:'izana',gap:2,lead:5,tick:false,mv:10,run:{}};
 try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s&&Array.isArray(s.plans)&&s.plans.length)store=Object.assign(store,s)}catch(e){}
 const persist=()=>{try{localStorage.setItem(K,JSON.stringify(store))}catch(e){}};
