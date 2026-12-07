@@ -147,10 +147,11 @@ body.night img{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-38deg) brigh
     <div class="bar"><select id="plansel" aria-label="Plan"></select>
       <label>Pausa entre tomas <input id="gap" type="number" min="0" max="30" value="2"> s</label>
       <label>Avisar de la hora prevista <input id="lead" type="number" min="0" max="30" value="5"> min antes</label>
+      <label>Giro del Benro entre posiciones <input id="mv" type="number" min="0" max="120" value="10"> s</label>
       <label><input type="checkbox" id="tick"> Pitido corto en cada toma</label>
       <button id="test">Probar aviso</button><button id="redbtn">Modo noche (rojo)</button><button id="resetrun">Reiniciar la noche</button></div>
     <div class="row"><input type="text" id="pname" aria-label="Nombre del plan"><label class="st">Noche que empieza el <input type="date" id="pdate"></label></div>
-    <p>Una línea por panel: <code>HH:MM-HH:MM | Cámara | Panel | Tomas | Detalle | Imagen</code>. Tomas: <code>22x120</code>, o con series cortas <code>22x120 + 15x10 + 15x30</code> (número × segundos); <code>-</code> si es una tarea sin tomas. Las horas son las previstas: la app cuenta las tomas desde que pulsas «Empezar». Horas antes de las 12:00 = madrugada. <code>#</code> = comentario; <code>@vista | img/archivo.jpg | Título</code> = imagen en «Mapa».</p>
+    <p>Una línea por panel: <code>HH:MM-HH:MM | Cámara | Panel | Tomas | Detalle | Imagen</code>. Tomas: <code>22x120</code>, o con series cortas <code>22x120 + 15x10 + 15x30</code> (número × segundos); <code>-</code> si es una tarea sin tomas. Panorámica automática del Benro: <code>pano 330,296,262,228,194,160 · 6x60</code> (acimuts de las posiciones · tomas por posición); en la imagen, <code>{n}</code> se cambia por el número de posición. Para una pausa entre tomas distinta en un paso, añade al final de las tomas <code>· pausa 4</code>. Las horas son las previstas: la app cuenta las tomas desde que pulsas «Empezar». Horas antes de las 12:00 = madrugada. <code>#</code> = comentario; <code>@vista | img/archivo.jpg | Título</code> = imagen en «Mapa».</p>
     <textarea id="ptext" spellcheck="false" aria-label="Pasos del plan"></textarea>
     <div id="err"></div>
     <div class="row"><button id="save">Guardar cambios</button><button id="dup">Duplicar como plan nuevo</button><button id="reset">Restaurar plan original</button><button id="del">Borrar plan</button></div>
@@ -198,14 +199,9 @@ const PRESETS=[
 01:41-03:31 | Hα 35 mm | H4 | 55x120 | AR 06h35m +12° · Monoceros y Géminis: Roseta, NGC 2264, IC 443 | img/iz_h4.jpg
 03:31-04:41 | Hα 35 mm | H5 | 35x120 | AR 07h20m −18° · Can Mayor y Popa: Gaviota, Thor, Sh2-310 | img/iz_h5.jpg
 04:41-06:07 | Hα 35 mm | H6 | 43x120 | AR 08h20m −40° · Popa y Vela: Resto de Vela, Gum | img/iz_h6.jpg
-03:15-03:29 | RGB 22 mm | Preparación | - | Puesta en estación del Polaris, enfoque y encuadrar R1 (330°, +38°) | img/iz_r1.jpg
-03:29-03:35 | RGB 22 mm | R1 | 6x60 | az 330° · +38° · 22 mm vertical | img/iz_r1.jpg
-03:35-03:41 | RGB 22 mm | R2 | 6x60 | az 306° · +38° | img/iz_r2.jpg
-03:41-03:47 | RGB 22 mm | R3 | 6x60 | az 282° · +38° | img/iz_r3.jpg
-03:47-03:53 | RGB 22 mm | R4 | 6x60 | az 258° · +38° · Teide centrado | img/iz_r4.jpg
-03:53-04:03 | RGB 22 mm | R5 | 6x60 + 3x10 + 3x30 | az 234° · +38° · Orión; al final las cortas de M42 | img/iz_r5.jpg
-04:03-04:09 | RGB 22 mm | R6 | 6x60 | az 210° · +38° | img/iz_r6.jpg
-04:09-04:15 | RGB 22 mm | R7 | 6x60 | az 186° · +38° | img/iz_r7.jpg`},
+03:15-03:33 | RGB 22 mm | Preparación | - | Puesta en estación del Polaris, enfoque y programar la panorámica: 6 posiciones de 330° a 160° cada 34° (40 % de solape), vertical +38°, 6 × 60 s por posición | img/iz_p1.jpg
+03:33-04:12 | RGB 22 mm | Panorámica | pano 330,296,262,228,194,160 · 6x60 · pausa 4 | Benro Polaris automático · 22 mm vertical +38° · Teide en la posición 3, Orión en la 4 | img/iz_p{n}.jpg
+04:12-04:16 | RGB 22 mm | M42 corta | 3x10 + 3x30 | Vuelve a 228° (posición 4), mismo encuadre | img/iz_p4.jpg`},
 {id:'nieves',name:'Orión, Sirio y la Gaviota · Pico de las Nieves · 6→7 dic',date:'2026-12-06',text:`# Composición 23:19 · mirando a 126° (SE)
 # Horario | Cámara | Paso | Tomas | Detalle | Imagen
 21:15-22:15 | Hα 35 mm | Montaje | - | Puesta en estación, reenfoque con aumento con el filtro, prueba | img/nv_ha.jpg
@@ -217,8 +213,8 @@ const PRESETS=[
 23:19-23:52 | RGB 24 mm | Cielo RGB | 30x60 | La primera toma fija la composición | img/nv_rgb.jpg
 23:52-23:57 | RGB 24 mm | M42 corta | 10x15 | Mismo encuadre | img/nv_rgb.jpg`}];
 // ---- almacenamiento
-const K='avisador11';
-let store={plans:PRESETS.map(p=>({...p})),cur:'izana',gap:2,lead:5,tick:false,run:{}};
+const K='avisador12';
+let store={plans:PRESETS.map(p=>({...p})),cur:'izana',gap:2,lead:5,tick:false,mv:10,run:{}};
 try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s&&Array.isArray(s.plans)&&s.plans.length)store=Object.assign(store,s)}catch(e){}
 const persist=()=>{try{localStorage.setItem(K,JSON.stringify(store))}catch(e){}};
 const plan=()=>store.plans.find(p=>p.id===store.cur)||store.plans[0];
@@ -235,16 +231,22 @@ function parse(p){const out=[],bad=[],views=[];const [Y,M,D]=p.date.split('-').m
     const f=l.split('|').map(x=>x.trim());const m=(f[0]||'').match(/^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/);
     if(!m||f.length<3||!f[1]||!f[2]){bad.push(i+1);return}
     const a=mk(+m[1],+m[2]);let b=mk(+m[3],+m[4]);if(b<=a)b=new Date(b.getTime()+864e5);
-    let ser=[],det='',img='';if(f.length>=4&&(parseSer(f[3]).length||f[3]==='-')){ser=parseSer(f[3]);det=f[4]||'';img=f[5]||''}else det=f.slice(3).join(' · ');
-    out.push({a,b,cam:f[1],name:f[2],ser,det,img})});
+    let g=null;if(f[3]){const gm=f[3].match(/\s*·?\s*pausa\s*(\d+)\s*s?\s*$/i);if(gm){g=+gm[1];f[3]=f[3].slice(0,gm.index).trim()}}
+    let ser=[],det='',img='',pano=false;const pm=(f[3]||'').match(/^pano\s+([0-9.,\s°]+?)\s*[·x×,]?\s*(\d+)\s*[x×]\s*(\d+)\s*s?$/i);
+    if(pm){pano=true;const pos=pm[1].split(',').map(x=>parseFloat(x)).filter(x=>!isNaN(x));ser=pos.map(az=>({n:+pm[2],e:+pm[3],az}));det=f[4]||'';img=f[5]||''}
+    else if(f.length>=4&&(parseSer(f[3]).length||f[3]==='-')){ser=parseSer(f[3]);det=f[4]||'';img=f[5]||''}else det=f.slice(3).join(' · ');
+    if(g!==null)ser.forEach(x=>x.g=g);
+    out.push({a,b,cam:f[1],name:f[2],ser,det,img,pano})});
   out.sort((x,y)=>x.a-y.a);return{out,bad,views}}
-const serTxt=ser=>ser.map(x=>x.n+' × '+x.e+' s').join(' + ');
-const totalMs=st=>st.ser.reduce((s,x)=>s+x.n*(x.e+store.gap)*1000,0);
+const serTxt=(ser,st)=>st&&st.pano?ser.length+' posiciones × '+ser[0].n+' × '+ser[0].e+' s':ser.map(x=>x.n+' × '+x.e+' s').join(' + ');
+const stTxt=st=>serTxt(st.ser,st);
+const totalMs=st=>st.ser.reduce((s,x)=>s+x.n*(x.e+(x.g??store.gap))*1000,0)+(st.pano?(st.ser.length-1)*store.mv*1000:0);
 // ---- estado de ejecución por cámara: {i: índice del panel, st: inicio (ms) o null, acc: ms acumulados, done:[índices]}
 const R=c=>{const k=plan().id+'|'+c;if(!store.run[k])store.run[k]={i:0,st:null,acc:0,done:[],fired:{}};return store.run[k]};
 const elapsed=r=>r.acc+(r.st!==null?nowMs()-r.st:0);
-function where(st,ms){// devuelve serie y toma en curso
-  let t=0;for(let j=0;j<st.ser.length;j++){const x=st.ser[j],T=(x.e+store.gap)*1000,d=x.n*T;
+function where(st,ms){// devuelve serie (o posición) y toma en curso
+  let t=0;for(let j=0;j<st.ser.length;j++){const x=st.ser[j],T=(x.e+(x.g??store.gap))*1000,d=x.n*T;
+    if(st.pano&&j>0){const mv=store.mv*1000;if(ms<t+mv)return{j,k:0,x,moving:true,left:t+mv-ms,serLeft:t+mv+d-ms};t+=mv}
     if(ms<t+d){const k=Math.floor((ms-t)/T);const inShot=ms-t-k*T;return{j,k:k+1,x,left:x.e*1000-inShot,serLeft:t+d-ms,serEnd:t+d}}t+=d}
   return null}
 // ---- avisos
@@ -276,7 +278,7 @@ function goTo(c,i){const r=R(c);r.i=i;r.st=null;r.acc=0;r.fired={};persist();sho
 function load(){const p=plan(),r=parse(p);steps=r.out;cams=[...new Set(steps.map(s=>s.cam))];byCam={};cams.forEach(c=>byCam[c]=steps.filter(s=>s.cam===c));
   $('plantitle').textContent=p.name;$('err').textContent=r.bad.length?'No entiendo las líneas: '+r.bad.join(', '):'';
   $('plansel').innerHTML=store.plans.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${esc(x.name)}</option>`).join('');
-  $('pname').value=p.name;$('pdate').value=p.date;$('ptext').value=p.text;$('gap').value=store.gap;$('lead').value=store.lead;$('tick').checked=!!store.tick;
+  $('pname').value=p.name;$('pdate').value=p.date;$('ptext').value=p.text;$('gap').value=store.gap;$('lead').value=store.lead;$('tick').checked=!!store.tick;$('mv').value=store.mv??10;
   $('views').innerHTML=r.views.map(v=>`<figure><img src="${esc(v.src)}" alt="${esc(v.cap)}" data-big="${esc(v.src)}" data-cap="${esc(v.cap)}"><figcaption>${esc(v.cap)}</figcaption></figure>`).join('');
   $('nv-mapa').hidden=!r.views.length;if(!r.views.length&&view==='mapa')show('ahora');
   $('cams').innerHTML=cams.map((c,ci)=>`<article class="cam" id="cam${ci}"><div class="txt"></div><img class="pic" alt="" hidden><div class="btns"></div></article>`).join('')||'<p class="state">El plan no tiene pasos. Ábrelo en «Plan».</p>';
@@ -284,41 +286,46 @@ function load(){const p=plan(),r=parse(p);steps=r.out;cams=[...new Set(steps.map
 function card(c,ci){const r=R(c),list=byCam[c],st=list[r.i],el=$('cam'+ci);if(!el)return;
   const N=list.length,now=nowMs();let h=`<h3>${esc(c)}<span>${Math.min(r.i+1,N)} de ${N}</span></h3>`,b='',pic='',cap='';
   if(!st){el.className='cam fin';h+=`<div class="pn">Todo hecho</div><div class="state">No quedan paneles para esta cámara.</div>`;b=`<button data-c="${ci}" data-a="back">Volver al último</button>`}
-  else{pic=st.img;cap=st.name;const tot=totalMs(st),ms=elapsed(r),running=r.st!==null,started=running||r.acc>0;
+  else{pic=st.img;cap=st.name;if(st.pano&&pic.includes('{n}')){const w0=(r.st!==null||r.acc>0)?where(st,elapsed(r)):null;const jj=w0?w0.j:0;pic=pic.replace('{n}',jj+1);cap=st.name+' · posición '+(jj+1)+' ('+st.ser[jj].az+'°)'}
+    const tot=totalMs(st),ms=elapsed(r),running=r.st!==null,started=running||r.acc>0;
     const late=!started&&now>st.a.getTime();
     h+=`<div class="pn">${esc(st.name)}<small>previsto ${hm(st.a)}–${hm(st.b)}</small></div>`;
     if(!st.ser.length){el.className='cam';h+=`<div class="det">${esc(st.det)}</div>`;
       h+=`<div class="state ${late?'late':''}">${late?'Ya es la hora prevista':'Empieza a las <b class="num">'+hm(st.a)+'</b> · faltan <b>'+hmin(st.a.getTime()-now)+'</b>'}</div>`;
       b=`<button class="main ok" data-c="${ci}" data-a="done">Hecho · siguiente</button>`}
     else if(!started){el.className='cam';
-      h+=`<div class="shot"><span class="e">${esc(serTxt(st.ser))}</span></div><div class="det">${esc(st.det)}</div>`;
+      h+=`<div class="shot"><span class="e">${esc(stTxt(st))}</span></div><div class="det">${esc(st.det)}</div>`;
       h+=`<div class="state ${late?'late':''}">${late?'Hora prevista pasada: empieza cuando estés listo':'Hora prevista <b class="num">'+hm(st.a)+'</b> · faltan <b>'+hmin(st.a.getTime()-now)+'</b>'} · dura ${hmin(tot)}</div>`;
       b=`<button class="main" data-c="${ci}" data-a="start">Empezar ${esc(st.name)}</button><button data-c="${ci}" data-a="skip">Saltar</button>`}
     else{const w=where(st,ms);
-      if(!w){el.className='cam fin';h+=`<div class="state"><b>Panel terminado.</b> ${esc(serTxt(st.ser))}</div>`;b=`<button class="main ok" data-c="${ci}" data-a="done">Siguiente panel</button><button data-c="${ci}" data-a="restart">Repetir</button>`}
+      if(!w){el.className='cam fin';h+=`<div class="state"><b>Panel terminado.</b> ${esc(stTxt(st))}</div>`;b=`<button class="main ok" data-c="${ci}" data-a="done">Siguiente panel</button><button data-c="${ci}" data-a="restart">Repetir</button>`}
       else{el.className='cam';
-        h+=`<div class="shot"><span class="e">${w.x.e} s</span><span class="k">toma <b>${w.k}</b> de ${w.x.n}</span></div>`;
-        if(st.ser.length>1)h+=`<div class="chips">${st.ser.map((x,j)=>`<span class="num${j===w.j?' on':j<w.j?' ok':''}">${x.n} × ${x.e} s</span>`).join('')}</div>`;
-        h+=`<div class="cd num">${w.left>0?mmss(w.left):'pausa'}<small>de esta toma · el panel termina en ${mmss(tot-ms)}${running?'':' (en pausa)'}</small></div><div class="prog"><i style="width:${(ms/tot*100).toFixed(1)}%"></i></div><div class="det">${esc(st.det)}</div>`;
+        if(st.pano){h+=`<div class="shot"><span class="e">${w.moving?'Moviendo':'Posición '+(w.j+1)}</span><span class="k">de ${st.ser.length} · <b>${w.x.az}°</b></span></div>`;
+          if(!w.moving)h+=`<div class="shot"><span class="e">${w.x.e} s</span><span class="k">toma <b>${w.k}</b> de ${w.x.n}</span></div>`;
+          h+=`<div class="chips">${st.ser.map((x,j)=>`<span class="num${j===w.j?' on':j<w.j?' ok':''}">${x.az}°</span>`).join('')}</div>`}
+        else{h+=`<div class="shot"><span class="e">${w.x.e} s</span><span class="k">toma <b>${w.k}</b> de ${w.x.n}</span></div>`;
+        if(st.ser.length>1)h+=`<div class="chips">${st.ser.map((x,j)=>`<span class="num${j===w.j?' on':j<w.j?' ok':''}">${x.n} × ${x.e} s</span>`).join('')}</div>`}
+        h+=`<div class="cd num">${w.left>0?mmss(w.left):'pausa'}<small>${w.moving?'el Benro está girando':'de esta toma'} · el panel termina en ${mmss(tot-ms)}${running?'':' (en pausa)'}</small></div><div class="prog"><i style="width:${(ms/tot*100).toFixed(1)}%"></i></div><div class="det">${esc(st.det)}</div>`;
         b=running?`<button data-c="${ci}" data-a="pause">Pausa</button>`:`<button class="main" data-c="${ci}" data-a="resume">Seguir</button>`;
         b+=`<button data-c="${ci}" data-a="restart">Reiniciar panel</button><button data-c="${ci}" data-a="done">Terminar ya</button>`}}
-    const nx=list[r.i+1];if(nx)h+=`<div class="next">Después: <b>${esc(nx.name)}</b>${nx.ser.length?' · '+esc(serTxt(nx.ser)):''} · ${esc(nx.det)}</div>`}
+    const nx=list[r.i+1];if(nx)h+=`<div class="next">Después: <b>${esc(nx.name)}</b>${nx.ser.length?' · '+esc(stTxt(nx)):''} · ${esc(nx.det)}</div>`}
   el.querySelector('.txt').innerHTML=h;const bb=el.querySelector('.btns');if(bb.dataset.k!==b){bb.innerHTML=b;bb.dataset.k=b}
   const im=el.querySelector('img');if(pic){if(im.getAttribute('src')!==pic)im.src=pic;im.hidden=false;im.dataset.big=pic;im.dataset.cap=cap;im.alt='Lo que debe verse en '+cap}else im.hidden=true}
 function checkAlerts(){cams.forEach((c,ci)=>{const r=R(c),list=byCam[c],st=list[r.i];if(!st)return;const now=nowMs();
   const started=r.st!==null||r.acc>0;
-  if(!started){const L=store.lead*6e4;if(L&&now>=st.a.getTime()-L&&now<st.a.getTime())once(r,'pre',()=>notify(`${c}: en ${Math.max(1,Math.round((st.a.getTime()-now)/6e4))} min toca ${st.name}`,`${st.ser.length?serTxt(st.ser)+' · ':''}${st.det}`,ci,false));
-    if(now>=st.a.getTime())once(r,'due',()=>notify(`${c}: hora de ${st.name}`,`${st.ser.length?serTxt(st.ser)+' · ':''}${st.det}`,ci,true));return}
+  if(!started){const L=store.lead*6e4;if(L&&now>=st.a.getTime()-L&&now<st.a.getTime())once(r,'pre',()=>notify(`${c}: en ${Math.max(1,Math.round((st.a.getTime()-now)/6e4))} min toca ${st.name}`,`${st.ser.length?stTxt(st)+' · ':''}${st.det}`,ci,false));
+    if(now>=st.a.getTime())once(r,'due',()=>notify(`${c}: hora de ${st.name}`,`${st.ser.length?stTxt(st)+' · ':''}${st.det}`,ci,true));return}
   if(r.st===null)return;const ms=elapsed(r),w=where(st,ms);
-  if(!w){const nx=list[r.i+1];once(r,'end',()=>notify(`${c}: ${st.name} terminado`,nx?`Mueve a ${nx.name}: ${nx.ser.length?serTxt(nx.ser)+' · ':''}${nx.det}`:'Era el último panel de esta cámara.',ci,true));return}
+  if(!w){const nx=list[r.i+1];once(r,'end',()=>notify(`${c}: fin de ${st.name}`,nx?`Mueve a ${nx.name}: ${nx.ser.length?stTxt(nx)+' · ':''}${nx.det}`:'Era el último panel de esta cámara.',ci,true));return}
   if(store.tick&&w.k>1)once(r,'t'+w.j+'_'+w.k,()=>{beep(1320,1);try{navigator.vibrate&&navigator.vibrate(100)}catch(e){}});
-  const nxs=st.ser[w.j+1];if(nxs){if(w.serLeft<=6e4&&w.serLeft>0)once(r,'sp'+w.j,()=>notify(`${c}: en 1 min cambia a ${nxs.e} s`,`${st.name} · luego ${nxs.n} tomas de ${nxs.e} s`,ci,false))}
-  if(w.j>0)once(r,'sc'+w.j,()=>notify(`${c}: CAMBIA A ${w.x.e} s · ${w.x.n} tomas`,`${st.name} · serie corta para no quemar el núcleo`,ci,true));
+  if(st.pano){if(w.j>0&&!w.moving)once(r,'pp'+w.j,()=>{beep(990,2);try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}});}
+  else{const nxs=st.ser[w.j+1];if(nxs){if(w.serLeft<=6e4&&w.serLeft>0)once(r,'sp'+w.j,()=>notify(`${c}: en 1 min cambia a ${nxs.e} s`,`${st.name} · luego ${nxs.n} tomas de ${nxs.e} s`,ci,false))}
+  if(w.j>0)once(r,'sc'+w.j,()=>notify(`${c}: CAMBIA A ${w.x.e} s · ${w.x.n} tomas`,`${st.name} · serie corta para no quemar el núcleo`,ci,true));}
   const tot=totalMs(st);if(tot-ms<=6e4)once(r,'pe',()=>notify(`${c}: ${st.name} termina en 1 min`,list[r.i+1]?'Prepárate para '+list[r.i+1].name:'Último panel',ci,false));
 })}
 function draw(){const t=new Date(nowMs());$('clock').firstChild.nodeValue=pad(t.getHours())+':'+pad(t.getMinutes())+':'+pad(t.getSeconds());$('clockmode').textContent=simBase?'ensayo '+speed+'×':'hora real';
   cams.forEach(card)}
-function drawTL(){$('tl').innerHTML=cams.map((c,ci)=>{const r=R(c);return `<div class="cg"><h3>${esc(c)}</h3><ol>${byCam[c].map((s,i)=>`<li class="${r.done.includes(i)?'done':i===r.i?'cur':''}"><span class="t num">${hm(s.a)}–${hm(s.b)}</span><span class="d">${s.img?`<img class="th" src="${esc(s.img)}" alt="" data-big="${esc(s.img)}" data-cap="${esc(s.name)}" style="width:36px;height:36px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px;cursor:zoom-in">`:''}<b>${esc(s.name)}</b>${s.ser.length?' · <span class="num">'+esc(serTxt(s.ser))+'</span>':''} · ${esc(s.det)}</span><button data-go2="${ci}|${i}">Ir</button></li>`).join('')}</ol></div>`}).join('')}
+function drawTL(){$('tl').innerHTML=cams.map((c,ci)=>{const r=R(c);return `<div class="cg"><h3>${esc(c)}</h3><ol>${byCam[c].map((s,i)=>`<li class="${r.done.includes(i)?'done':i===r.i?'cur':''}"><span class="t num">${hm(s.a)}–${hm(s.b)}</span><span class="d">${s.img?`<img class="th" src="${esc(s.img)}" alt="" data-big="${esc(s.img)}" data-cap="${esc(s.name)}" style="width:36px;height:36px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px;cursor:zoom-in">`:''}<b>${esc(s.name)}</b>${s.ser.length?' · <span class="num">'+esc(stTxt(s))+'</span>':''} · ${esc(s.det)}</span><button data-go2="${ci}|${i}">Ir</button></li>`).join('')}</ol></div>`}).join('')}
 document.addEventListener('click',e=>{const bt=e.target.closest('button[data-a]');if(bt){const c=cams[+bt.dataset.c];if(bt.dataset.a==='back'){const r=R(c);r.i=Math.max(0,byCam[c].length-1);r.st=null;r.acc=0;r.fired={};persist();draw()}else act(c,bt.dataset.a);drawTL();return}
   const g=e.target.closest('button[data-go2]');if(g){const [ci,i]=g.dataset.go2.split('|').map(Number);goTo(cams[ci],i);drawTL();return}
   const im=e.target.closest('[data-big]');if(im&&im.id!=='zimg'){$('zimg').classList.remove('full');$('zimg').src=im.dataset.big;$('zcap').textContent=im.dataset.cap||'';$('zoom').classList.add('show')}});
@@ -329,6 +336,7 @@ $('plansel').onchange=()=>{store.cur=$('plansel').value;persist();load()};
 $('gap').onchange=()=>{store.gap=Math.max(0,Math.min(30,+$('gap').value||0));persist();draw()};
 $('lead').onchange=()=>{store.lead=Math.max(0,Math.min(30,+$('lead').value||0));persist()};
 $('tick').onchange=()=>{store.tick=$('tick').checked;persist()};
+$('mv').onchange=()=>{store.mv=Math.max(0,Math.min(120,+$('mv').value||0));persist();draw()};
 $('resetrun').onclick=()=>{Object.keys(store.run).filter(k=>k.startsWith(plan().id+'|')).forEach(k=>delete store.run[k]);persist();load()};
 $('save').onclick=()=>{const p=plan();p.name=$('pname').value.trim()||'Plan sin nombre';p.date=$('pdate').value||p.date;p.text=$('ptext').value;persist();load()};
 $('dup').onclick=()=>{const p=plan();const n={id:'p'+Date.now(),name:($('pname').value.trim()||p.name)+' (copia)',date:$('pdate').value||p.date,text:$('ptext').value};store.plans.push(n);store.cur=n.id;persist();load()};
