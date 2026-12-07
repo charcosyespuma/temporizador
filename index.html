@@ -139,6 +139,16 @@ body.night img{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-38deg) brigh
 .ed textarea{width:100%;min-height:320px;padding:10px;font-size:14px;line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace}
 .ed p{color:var(--dim);font-size:15px;margin:6px 0}.ed code{color:var(--amb)}
 #err{color:var(--amb);font-size:15px}
+.fs{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;display:grid;gap:8px}
+.fs .r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fs input,.fs select,.fs textarea{min-height:42px;padding:0 8px}
+.fs input[type=time]{width:7.2em}.fs input.n{width:4.2em;text-align:right}.fs .cam{flex:1 1 9em}.fs .nm{flex:1 1 7em}.fs .pos{flex:1 1 12em}
+.fs textarea{width:100%;min-height:52px;padding:8px;font:inherit}
+.fs .tp{display:flex;gap:4px;flex-wrap:wrap}.fs .tp label{border:1px solid var(--line);border-radius:20px;padding:4px 12px;cursor:pointer;font-size:15px}.fs .tp input{display:none}.fs .tp label:has(input:checked){border-color:var(--amb);color:var(--amb)}
+.fs .hd{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:14px}
+.fs .sm{min-height:36px;padding:0 10px;font-size:14px}
+.mainbtn{background:var(--hot)!important;color:#140303!important;border-color:var(--hot)!important}
+.adv{margin-top:14px}.adv summary{cursor:pointer;color:var(--dim);min-height:32px}
 .st{font-size:14px;color:var(--dim)}
 </style>
 <section class="band ed" data-v="plan">
@@ -150,11 +160,17 @@ body.night img{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-38deg) brigh
       <label>Giro del Benro entre posiciones <input id="mv" type="number" min="0" max="120" value="10"> s</label>
       <label><input type="checkbox" id="tick"> Pitido corto en cada toma</label>
       <button id="test">Probar aviso</button><button id="redbtn">Modo noche (rojo)</button><button id="resetrun">Reiniciar la noche</button></div>
-    <div class="row"><input type="text" id="pname" aria-label="Nombre del plan"><label class="st">Noche que empieza el <input type="date" id="pdate"></label></div>
-    <p>Una línea por panel: <code>HH:MM-HH:MM | Cámara | Panel | Tomas | Detalle | Imagen</code>. Tomas: <code>22x120</code>, o con series cortas <code>22x120 + 15x10 + 15x30</code> (número × segundos); <code>-</code> si es una tarea sin tomas. Panorámica automática del Benro: <code>pano 330,296,262,228,194,160 · 6x60</code> (acimuts de las posiciones · tomas por posición); en la imagen, <code>{n}</code> se cambia por el número de posición. Para una pausa entre tomas distinta en un paso, añade al final de las tomas <code>· pausa 4</code>. Las horas son las previstas: la app cuenta las tomas desde que pulsas «Empezar». Horas antes de las 12:00 = madrugada. <code>#</code> = comentario; <code>@vista | img/archivo.jpg | Título</code> = imagen en «Mapa».</p>
-    <textarea id="ptext" spellcheck="false" aria-label="Pasos del plan"></textarea>
+    <h2 style="margin-top:18px">Editar plan</h2>
+    <div class="row"><input type="text" id="pname" aria-label="Nombre del plan" placeholder="Nombre del plan"><label class="st">Noche que empieza el <input type="date" id="pdate"></label></div>
+    <div class="row"><button id="newp">Nuevo plan vacío</button><button id="dup">Duplicar este plan</button><button id="reset">Restaurar original</button><button id="del">Borrar plan</button></div>
+    <p>Cada paso es un panel o una tarea de una cámara. Los cambios se guardan solos. Las horas son las previstas; antes de las 12:00 cuentan como madrugada.</p>
+    <div id="form"></div>
+    <div class="row"><button id="addstep" class="mainbtn">Añadir paso</button></div>
     <div id="err"></div>
-    <div class="row"><button id="save">Guardar cambios</button><button id="dup">Duplicar como plan nuevo</button><button id="reset">Restaurar plan original</button><button id="del">Borrar plan</button></div>
+    <details class="adv"><summary>Editar como texto (avanzado)</summary>
+    <p>Una línea por paso: <code>HH:MM-HH:MM | Cámara | Panel | Tomas | Notas | Imagen</code>. Tomas: <code>22x120</code> o <code>22x120 + 15x10 + 15x30</code>; <code>-</code> = tarea; panorámica del Benro: <code>pano 330,296,262 · 6x60</code>; pausa propia: <code>· pausa 4</code>. <code>#</code> = comentario; <code>@vista | img/archivo.jpg | Título</code> = imagen en «Mapa».</p>
+    <textarea id="ptext" spellcheck="false" aria-label="Pasos del plan"></textarea>
+    <div class="row"><button id="save">Guardar texto</button></div></details>
     <div class="row"><label class="st">Ensayo: reloj a <input type="time" id="simt"></label>
       <select id="simspeed" aria-label="Velocidad"><option value="1">1×</option><option value="10">10×</option><option value="60">60×</option></select>
       <button id="sim">Ensayar</button><button id="real">Hora real</button></div>
@@ -275,14 +291,14 @@ function act(c,a){const r=R(c),list=byCam[c],st=list[r.i];if(!st)return;audioOn(
   persist();draw()}
 function goTo(c,i){const r=R(c);r.i=i;r.st=null;r.acc=0;r.fired={};persist();show('ahora');draw()}
 // ---- dibujo
-function load(){const p=plan(),r=parse(p);steps=r.out;cams=[...new Set(steps.map(s=>s.cam))];byCam={};cams.forEach(c=>byCam[c]=steps.filter(s=>s.cam===c));
+function load(form=true){const p=plan(),r=parse(p);steps=r.out;cams=[...new Set(steps.map(s=>s.cam))];byCam={};cams.forEach(c=>byCam[c]=steps.filter(s=>s.cam===c));
   $('plantitle').textContent=p.name;$('err').textContent=r.bad.length?'No entiendo las líneas: '+r.bad.join(', '):'';
   $('plansel').innerHTML=store.plans.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${esc(x.name)}</option>`).join('');
   $('pname').value=p.name;$('pdate').value=p.date;$('ptext').value=p.text;$('gap').value=store.gap;$('lead').value=store.lead;$('tick').checked=!!store.tick;$('mv').value=store.mv??10;
   $('views').innerHTML=r.views.map(v=>`<figure><img src="${esc(v.src)}" alt="${esc(v.cap)}" data-big="${esc(v.src)}" data-cap="${esc(v.cap)}"><figcaption>${esc(v.cap)}</figcaption></figure>`).join('');
   $('nv-mapa').hidden=!r.views.length;if(!r.views.length&&view==='mapa')show('ahora');
   $('cams').innerHTML=cams.map((c,ci)=>`<article class="cam" id="cam${ci}"><div class="txt"></div><img class="pic" alt="" hidden><div class="btns"></div></article>`).join('')||'<p class="state">El plan no tiene pasos. Ábrelo en «Plan».</p>';
-  draw();drawTL()}
+  draw();drawTL();if(form)drawForm()}
 function card(c,ci){const r=R(c),list=byCam[c],st=list[r.i],el=$('cam'+ci);if(!el)return;
   const N=list.length,now=nowMs();let h=`<h3>${esc(c)}<span>${Math.min(r.i+1,N)} de ${N}</span></h3>`,b='',pic='',cap='';
   if(!st){el.className='cam fin';h+=`<div class="pn">Todo hecho</div><div class="state">No quedan paneles para esta cámara.</div>`;b=`<button data-c="${ci}" data-a="back">Volver al último</button>`}
@@ -338,8 +354,8 @@ $('lead').onchange=()=>{store.lead=Math.max(0,Math.min(30,+$('lead').value||0));
 $('tick').onchange=()=>{store.tick=$('tick').checked;persist()};
 $('mv').onchange=()=>{store.mv=Math.max(0,Math.min(120,+$('mv').value||0));persist();draw()};
 $('resetrun').onclick=()=>{Object.keys(store.run).filter(k=>k.startsWith(plan().id+'|')).forEach(k=>delete store.run[k]);persist();load()};
-$('save').onclick=()=>{const p=plan();p.name=$('pname').value.trim()||'Plan sin nombre';p.date=$('pdate').value||p.date;p.text=$('ptext').value;persist();load()};
-$('dup').onclick=()=>{const p=plan();const n={id:'p'+Date.now(),name:($('pname').value.trim()||p.name)+' (copia)',date:$('pdate').value||p.date,text:$('ptext').value};store.plans.push(n);store.cur=n.id;persist();load()};
+$('save').onclick=()=>{const p=plan();p.text=$('ptext').value;persist();load(true)};
+$('dup').onclick=()=>{const p=plan();const n={id:'p'+Date.now(),name:p.name+' (copia)',date:p.date,text:p.text};store.plans.push(n);store.cur=n.id;persist();load()};
 $('reset').onclick=()=>{const p=plan(),o=PRESETS.find(x=>x.id===p.id);if(!o){$('err').textContent='Este plan no tiene versión original.';return}Object.assign(p,{...o});persist();load()};
 $('del').onclick=()=>{if(store.plans.length<2){$('err').textContent='Tiene que quedar al menos un plan.';return}store.plans=store.plans.filter(x=>x.id!==store.cur);store.cur=store.plans[0].id;persist();load()};
 const freeze=()=>{const n=nowMs();Object.values(store.run).forEach(r=>{if(r.st!==null){r.acc+=n-r.st;r.st=null;r.wasRun=1}})};const thaw=()=>{const n=nowMs();Object.values(store.run).forEach(r=>{if(r.wasRun){r.st=n;delete r.wasRun}});persist()};
@@ -383,6 +399,46 @@ $('tms').addEventListener('click',async e=>{const btn=e.target.closest('button')
   if(a==='pre'){t.n=+btn.dataset.n;t.e=+btn.dataset.e;t.run=false;t.acc=0;t.lastK=0;saveTM();drawTM()}});
 $('addtm').onclick=()=>{TM.push({name:'Temporizador '+(TM.length+1),n:1,e:60,g:2,st:null,acc:0,run:false,lastK:0});saveTM();drawTM()};
 drawTM();
+
+// ---- formulario de plan
+function rowsOf(text){const head=[],rows=[];text.split('\n').forEach(ln=>{const l=ln.trim();if(!l)return;if(l.startsWith('#')||l.startsWith('@')){head.push(l);return}
+  const f=l.split('|').map(x=>x.trim());const m=(f[0]||'').match(/^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/);if(!m){head.push('# '+l);return}
+  const r={t0:pad(+m[1])+':'+m[2],t1:pad(+m[3])+':'+m[4],cam:f[1]||'',name:f[2]||'',kind:'task',ser:[{n:6,e:60}],pos:'',pn:6,pe:60,g:'',det:'',img:''};
+  let t=f[3]||'';const gm=t.match(/\s*·?\s*pausa\s*(\d+)\s*s?\s*$/i);if(gm){r.g=gm[1];t=t.slice(0,gm.index).trim()}
+  const pm=t.match(/^pano\s+([0-9.,\s°]+?)\s*[·x×,]?\s*(\d+)\s*[x×]\s*(\d+)\s*s?$/i);
+  if(pm){r.kind='pano';r.pos=pm[1].replace(/\s/g,'');r.pn=+pm[2];r.pe=+pm[3];r.det=f[4]||'';r.img=f[5]||''}
+  else if(parseSer(t).length){r.kind='shots';r.ser=parseSer(t);r.det=f[4]||'';r.img=f[5]||''}
+  else if(t==='-'){r.det=f[4]||'';r.img=f[5]||''}else r.det=f.slice(3).join(' · ');
+  rows.push(r)});return{head,rows}}
+function textOf(m){const L=m.head.slice();m.rows.forEach((r,i)=>{let t=r.kind==='pano'?`pano ${r.pos} · ${r.pn}x${r.pe}`:r.kind==='shots'?r.ser.map(x=>x.n+'x'+x.e).join(' + '):'-';
+  if(r.kind!=='task'&&r.g!=='')t+=' · pausa '+r.g;L.push(`${r.t0}-${r.t1} | ${r.cam.replace(/\|/g,'/')} | ${(r.name||'Paso '+(i+1)).replace(/\|/g,'/')} | ${t} | ${r.det.replace(/\|/g,'/').replace(/\n/g,' ')} | ${r.img}`)});return L.join('\n')}
+let FM=null;
+const allImgs=()=>[...new Set(store.plans.flatMap(p=>(p.text.match(/img\/[^\s|]+/g)||[])))].sort();
+function drawForm(){FM=rowsOf(plan().text);const cams=[...new Set(FM.rows.map(r=>r.cam).concat(['RGB','Hα','Suelo']))];const imgs=allImgs();
+  $('form').innerHTML=`<datalist id="camlist">${cams.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`+FM.rows.map((r,i)=>`<div class="fs" data-i="${i}">
+   <div class="hd"><span>Paso ${i+1}</span><button class="sm" data-f="delrow">Borrar paso</button></div>
+   <div class="r"><input class="cam" list="camlist" data-f="cam" value="${esc(r.cam)}" placeholder="Cámara" aria-label="Cámara"><input class="nm" data-f="name" value="${esc(r.name)}" placeholder="Panel (H1, R1…)" aria-label="Nombre del panel"></div>
+   <div class="r"><label class="st">De <input type="time" data-f="t0" value="${r.t0}"></label><label class="st">a <input type="time" data-f="t1" value="${r.t1}"></label></div>
+   <div class="tp">${[['shots','Tomas'],['pano','Panorámica Benro'],['task','Tarea sin tomas']].map(([k,l])=>`<label><input type="radio" name="k${i}" data-f="kind" value="${k}"${r.kind===k?' checked':''}>${l}</label>`).join('')}</div>
+   ${r.kind==='shots'?r.ser.map((x,j)=>`<div class="r"><span class="st">${j?'Serie corta':'Serie'}</span><input class="n" type="number" min="1" data-f="sn" data-j="${j}" value="${x.n}" aria-label="Número de tomas"> tomas × <input class="n" type="number" min="1" data-f="se" data-j="${j}" value="${x.e}" aria-label="Segundos"> s ${j?`<button class="sm" data-f="delser" data-j="${j}">✕</button>`:''}</div>`).join('')+`<div class="r"><button class="sm" data-f="addser">+ Añadir serie corta</button></div>`:''}
+   ${r.kind==='pano'?`<div class="r"><input class="pos" data-f="pos" value="${esc(r.pos)}" placeholder="Acimuts: 330,296,262…" aria-label="Acimuts de las posiciones"></div><div class="r"><input class="n" type="number" min="1" data-f="pn" value="${r.pn}" aria-label="Tomas por posición"> tomas × <input class="n" type="number" min="1" data-f="pe" value="${r.pe}" aria-label="Segundos"> s por posición</div>`:''}
+   ${r.kind!=='task'?`<div class="r"><label class="st">Pausa entre tomas <input class="n" type="number" min="0" data-f="g" value="${esc(r.g)}" placeholder="${store.gap}"> s</label></div>`:''}
+   <textarea data-f="det" placeholder="Notas: AR/Dec, acimut, qué entra…" aria-label="Notas">${esc(r.det)}</textarea>
+   <div class="r"><label class="st">Imagen <select data-f="img"><option value="">Sin imagen</option>${imgs.map(x=>`<option${x===r.img?' selected':''}>${esc(x)}</option>`).join('')}</select></label></div>
+  </div>`).join('')||'<p class="st">Este plan no tiene pasos. Pulsa «Añadir paso».</p>'}
+function saveForm(redraw){const p=plan();p.text=textOf(FM);persist();load(redraw)}
+$('form').addEventListener('change',e=>{const el=e.target,box=el.closest('.fs');if(!box||!el.dataset.f)return;const r=FM.rows[+box.dataset.i],f=el.dataset.f,j=+el.dataset.j;
+  if(f==='kind'){r.kind=el.value;if(r.kind==='pano'&&!r.pos)r.pos='330,296,262,228,194,160';saveForm(true);return}
+  if(f==='sn')r.ser[j].n=Math.max(1,+el.value||1);else if(f==='se')r.ser[j].e=Math.max(1,+el.value||1);
+  else if(f==='pn'||f==='pe')r[f]=Math.max(1,+el.value||1);else if(f==='g')r.g=el.value===''?'':String(Math.max(0,+el.value||0));
+  else if(f==='pos')r.pos=el.value.replace(/[^0-9.,]/g,'');else r[f]=el.value;saveForm(false)});
+$('form').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;const box=b.closest('.fs'),r=FM.rows[+box.dataset.i];
+  if(b.dataset.f==='delrow')FM.rows.splice(+box.dataset.i,1);if(b.dataset.f==='addser')r.ser.push({n:15,e:10});if(b.dataset.f==='delser')r.ser.splice(+b.dataset.j,1);saveForm(true)});
+$('addstep').onclick=()=>{const last=FM.rows[FM.rows.length-1];const t0=last?last.t1:'21:00';const [hh,mm]=t0.split(':').map(Number);const t1=pad((hh+1)%24)+':'+pad(mm);FM.rows.push({t0,t1,cam:last?last.cam:'RGB',name:'',kind:'shots',ser:[{n:6,e:60}],pos:'',pn:6,pe:60,g:'',det:'',img:''});saveForm(true);
+  const bx=document.querySelectorAll('.fs');bx[bx.length-1]?.scrollIntoView({behavior:'smooth',block:'center'})};
+$('newp').onclick=()=>{const t=new Date();const n={id:'p'+Date.now(),name:'Nuevo plan',date:t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()),text:'# Plan nuevo'};store.plans.push(n);store.cur=n.id;persist();load(true)};
+$('pname').onchange=()=>{plan().name=$('pname').value.trim()||'Plan sin nombre';persist();load(false)};
+$('pdate').onchange=()=>{if($('pdate').value){plan().date=$('pdate').value;persist();load(false)}};
 load();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')}catch(e){}
 }
