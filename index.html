@@ -198,7 +198,7 @@ function show(v){view=v;document.querySelectorAll('[data-v]').forEach(x=>x.class
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.go));
 show(['ahora','mapa','tiempos','noche','plan'].includes(location.hash.slice(1))?location.hash.slice(1):'ahora');
 const PRESETS=[
-{id:'izana_ene',v:1,name:'Arco de invierno + Cuadrántidas · Izaña · 3→4 ene',date:'2027-01-03',text:`# Arco de invierno sobre el Teide · composición 02:13 · Cuadrántidas (máximo 03:30–05:47) · la Luna sale a las 05:20
+{id:'izana_ene',v:2,name:'Arco de invierno + Cuadrántidas · Izaña · 3→4 ene',date:'2027-01-03',text:`# Arco de invierno sobre el Teide · composición 02:13 · Cuadrántidas (máximo 03:30–05:47) · la Luna sale a las 05:20
 @vista | img/Arco_Izana_3-4ene_RGB.jpg | Arco completo · suelo y paneles RGB (22 mm)
 @vista | img/Arco_Izana_3-4ene_Ha.jpg | Arco completo · paneles Hα (35 mm) en orden de toma
 # Horario | Cámara | Paso | Tomas | Detalle | Imagen
@@ -209,7 +209,7 @@ const PRESETS=[
 18:49-18:52 | Suelo Z6 III | S5 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 234° · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
 18:52-18:55 | Suelo Z6 III | S6 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 210° · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
 18:55-18:58 | Suelo Z6 III | S7 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 186° · pie sur del arco · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
-02:40-06:15 | Suelo Z6 III | Cuadrántidas | 580x20 | 14-24 a 14 mm horizontal · NE (az 45°) inclinado +30° · ISO 3200, f/2,8 · disparo continuo, sin seguimiento · en su trípode o en el del Polaris ya libre |
+02:40-06:15 | Suelo Z6 III | Cuadrántidas | 580x20 | 14-24 a 14 mm vertical · hacia el Teide (az 255°) inclinado +40° · ISO 3200, f/2,8 · disparo continuo, sin seguimiento · el radiante queda a la espalda (NE); Orión baja sobre el Teide hacia las 04:30 · en su trípode o en el del Polaris ya libre |
 19:46-21:36 | Hα 35 mm | H1 | 54x120 | AR 01h40m +60° · Casiopea: Corazón, Alma, Pacman, Burbuja | img/iz_h1.jpg
 21:36-23:26 | Hα 35 mm | H2 | 54x120 | AR 04h50m +34° · Perseo y Auriga: California, IC 405/410, Simeis 147 | img/iz_h2.jpg
 23:26-01:26 | Hα 35 mm | H3 | 52x120 + 15x10 + 15x30 | AR 05h30m +1° · Orión: M42, Barnard, Lambda Ori; al final las cortas de M42 | img/iz_h3.jpg
