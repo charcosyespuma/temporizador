@@ -198,8 +198,8 @@ function show(v){view=v;document.querySelectorAll('[data-v]').forEach(x=>x.class
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.go));
 show(['ahora','mapa','tiempos','noche','plan'].includes(location.hash.slice(1))?location.hash.slice(1):'ahora');
 const PRESETS=[
-{id:'izana_ene',v:2,name:'Arco de invierno + Cuadrántidas · Izaña · 3→4 ene',date:'2027-01-03',text:`# Arco de invierno sobre el Teide · composición 02:13 · Cuadrántidas (máximo 03:30–05:47) · la Luna sale a las 05:20
-@vista | img/Arco_Izana_3-4ene_RGB.jpg | Arco completo · suelo y paneles RGB (22 mm)
+{id:'izana_ene',v:3,name:'Arco de invierno + Cuadrántidas · Izaña · 3→4 ene',date:'2027-01-03',text:`# Arco de invierno sobre el Teide · composición 02:13 · Cuadrántidas (máximo 03:30–05:47) · la Luna sale a las 05:20
+@vista | img/Arco_Izana_3-4ene_RGB.jpg | Arco completo · suelo (22 mm) y referencia de los paneles RGB · la panorámica se hace a 20 mm, +40°
 @vista | img/Arco_Izana_3-4ene_Ha.jpg | Arco completo · paneles Hα (35 mm) en orden de toma
 # Horario | Cámara | Paso | Tomas | Detalle | Imagen
 18:37-18:40 | Suelo Z6 III | S1 | - | Hora azul · 14-24 a 22 mm vertical −10° · az 330° · pie norte del arco · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
@@ -216,8 +216,8 @@ const PRESETS=[
 01:26-02:46 | Hα 35 mm | H4 | 39x120 | AR 07h20m −18° · Can Mayor y Popa: Gaviota, Thor, Sh2-310 | img/iz_h5.jpg
 02:46-04:16 | Hα 35 mm | H5 | 44x120 | AR 08h20m −40° · Popa y Vela: Resto de Vela, Gum · bajo, a unos 20° | img/iz_h6.jpg
 04:16-05:15 | Hα 35 mm | H6 | 29x120 | AR 06h35m +12° · Monoceros y Géminis: Roseta, NGC 2264, IC 443 · parar a las 05:15, sale la Luna | img/iz_h4.jpg
-01:36-01:54 | RGB 22 mm | Preparación | - | Puesta en estación del Polaris, enfoque y programar la panorámica: 6 posiciones de 330° a 160° cada 34° (40 % de solape), vertical +38°, 6 × 60 s por posición | img/iz_p1.jpg
-01:54-02:33 | RGB 22 mm | Panorámica | pano 330,296,262,228,194,160 · 6x60 · pausa 4 | Benro Polaris automático · 22 mm vertical +38° · Teide en la posición 3, Orión en la 4 | img/iz_p{n}.jpg
+01:36-01:54 | RGB 22 mm | Preparación | - | Puesta en estación del Polaris, enfoque y programar la panorámica: 6 posiciones de 330° a 150° cada 36° (40 % de solape), 20 mm vertical +40°, 6 × 60 s por posición | img/iz_p1.jpg
+01:54-02:33 | RGB 22 mm | Panorámica | pano 330,294,258,222,186,150 · 6x60 · pausa 4 | Benro Polaris automático · 20 mm vertical +40° · Teide en la posición 3, Orión en la 4 | img/iz_p{n}.jpg
 02:33-02:37 | RGB 22 mm | M42 corta | 3x10 + 3x30 | Con el control manual del Polaris apunta a ojo a Orión, M42 cerca del centro; después el Polaris queda libre | img/iz_p4.jpg`},
 {id:'izana',name:'Arco de invierno · Izaña · 9→10 dic',date:'2026-12-09',text:`# Arco de invierno sobre el Teide · composición 03:52
 @vista | img/Arco_Izana_9-10_RGB.jpg | Arco completo · suelo y paneles RGB (22 mm)
@@ -236,8 +236,8 @@ const PRESETS=[
 01:41-03:31 | Hα 35 mm | H4 | 55x120 | AR 06h35m +12° · Monoceros y Géminis: Roseta, NGC 2264, IC 443 | img/iz_h4.jpg
 03:31-04:41 | Hα 35 mm | H5 | 35x120 | AR 07h20m −18° · Can Mayor y Popa: Gaviota, Thor, Sh2-310 | img/iz_h5.jpg
 04:41-06:07 | Hα 35 mm | H6 | 43x120 | AR 08h20m −40° · Popa y Vela: Resto de Vela, Gum | img/iz_h6.jpg
-03:15-03:33 | RGB 22 mm | Preparación | - | Puesta en estación del Polaris, enfoque y programar la panorámica: 6 posiciones de 330° a 160° cada 34° (40 % de solape), vertical +38°, 6 × 60 s por posición | img/iz_p1.jpg
-03:33-04:12 | RGB 22 mm | Panorámica | pano 330,296,262,228,194,160 · 6x60 · pausa 4 | Benro Polaris automático · 22 mm vertical +38° · Teide en la posición 3, Orión en la 4 | img/iz_p{n}.jpg
+03:15-03:33 | RGB 22 mm | Preparación | - | Puesta en estación del Polaris, enfoque y programar la panorámica: 6 posiciones de 330° a 150° cada 36° (40 % de solape), 20 mm vertical +40°, 6 × 60 s por posición | img/iz_p1.jpg
+03:33-04:12 | RGB 22 mm | Panorámica | pano 330,294,258,222,186,150 · 6x60 · pausa 4 | Benro Polaris automático · 20 mm vertical +40° · Teide en la posición 3, Orión en la 4 | img/iz_p{n}.jpg
 04:12-04:16 | RGB 22 mm | M42 corta | 3x10 + 3x30 | Con el control manual del Polaris apunta a ojo a Orión, M42 cerca del centro; no hace falta el mismo encuadre | img/iz_p4.jpg`},
 {id:'nieves',name:'Orión, Sirio y la Gaviota · Pico de las Nieves · 6→7 dic',date:'2026-12-06',text:`# Composición 23:19 · mirando a 126° (SE)
 # Horario | Cámara | Paso | Tomas | Detalle | Imagen
