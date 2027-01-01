@@ -198,17 +198,16 @@ function show(v){view=v;document.querySelectorAll('[data-v]').forEach(x=>x.class
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.go));
 show(['ahora','mapa','tiempos','noche','plan'].includes(location.hash.slice(1))?location.hash.slice(1):'ahora');
 const PRESETS=[
-{id:'izana_ene',v:4,name:'Arco de invierno + Cuadrántidas · Izaña · 3→4 ene',date:'2027-01-03',text:`# Arco de invierno sobre el Teide · composición 02:13 · Cuadrántidas (máximo 03:30–05:47) · la Luna sale a las 05:20
+{id:'izana_ene',v:5,name:'Arco de invierno + Cuadrántidas · Izaña · 3→4 ene',date:'2027-01-03',text:`# Arco de invierno sobre el Teide · composición 02:13 · Cuadrántidas (máximo 03:30–05:47) · la Luna sale a las 05:20
 @vista | img/Arco_Izana_3-4ene_RGB.jpg | Arco completo · suelo y referencia de los paneles RGB · la panorámica se hace a 20 mm, +40°
 @vista | img/Arco_Izana_3-4ene_Ha.jpg | Arco completo · paneles Hα (35 mm) en orden de toma
 # Horario | Cámara | Paso | Tomas | Detalle | Imagen
-18:37-18:40 | Suelo Z6 III | S1 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 330° · pie norte del arco · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
-18:40-18:43 | Suelo Z6 III | S2 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 306° · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
-18:43-18:46 | Suelo Z6 III | S3 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 282° · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
-18:46-18:49 | Suelo Z6 III | S4 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 258° · Teide en el centro · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
-18:49-18:52 | Suelo Z6 III | S5 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 234° · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
-18:52-18:55 | Suelo Z6 III | S6 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 210° · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
-18:55-18:58 | Suelo Z6 III | S7 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 186° · pie sur del arco · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:37-18:40 | Suelo Z6 III | S1 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 330° (misma posición que P1 del cielo) · pie norte del arco · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:40-18:43 | Suelo Z6 III | S2 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 294° (misma posición que P2 del cielo) · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:43-18:46 | Suelo Z6 III | S3 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 258° (misma posición que P3 del cielo) · Teide en el centro · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:46-18:49 | Suelo Z6 III | S4 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 222° (misma posición que P4 del cielo) · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:49-18:52 | Suelo Z6 III | S5 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 186° (misma posición que P5 del cielo) · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
+18:52-18:55 | Suelo Z6 III | S6 | - | Hora azul · 14-24 a 20 mm vertical −10° · az 150° (misma posición que P6 del cielo) · pie sur del arco · horquilla de 3 (−2, 0, +2 EV), ISO 400, f/5,6 · trípode fijo |
 02:40-06:15 | Suelo Z6 III | Cuadrántidas | 580x20 | 14-24 a 14 mm vertical · hacia el Teide (az 255°) inclinado +40° · ISO 3200, f/2,8 · disparo continuo, sin seguimiento · el radiante queda a la espalda (NE); Orión baja sobre el Teide hacia las 04:30 · en su trípode o en el del Polaris ya libre |
 19:46-21:36 | Hα 35 mm | H1 | 54x120 | AR 01h40m +60° · Casiopea: Corazón, Alma, Pacman, Burbuja | img/iz_h1.jpg
 21:36-23:26 | Hα 35 mm | H2 | 54x120 | AR 04h50m +34° · Perseo y Auriga: California, IC 405/410, Simeis 147 | img/iz_h2.jpg
@@ -216,9 +215,9 @@ const PRESETS=[
 01:26-02:46 | Hα 35 mm | H4 | 39x120 | AR 07h20m −18° · Can Mayor y Popa: Gaviota, Thor, Sh2-310 | img/iz_h5.jpg
 02:46-04:16 | Hα 35 mm | H5 | 44x120 | AR 08h20m −40° · Popa y Vela: Resto de Vela, Gum · bajo, a unos 20° | img/iz_h6.jpg
 04:16-05:15 | Hα 35 mm | H6 | 29x120 | AR 06h35m +12° · Monoceros y Géminis: Roseta, NGC 2264, IC 443 · parar a las 05:15, sale la Luna | img/iz_h4.jpg
-01:36-01:54 | RGB 22 mm | Preparación | - | Puesta en estación del Polaris, enfoque y programar la panorámica: 6 posiciones de 330° a 150° cada 36° (40 % de solape), 20 mm vertical +40°, 6 × 60 s por posición | img/iz_p1.jpg
-01:54-02:33 | RGB 22 mm | Panorámica | pano 330,294,258,222,186,150 · 6x60 · pausa 4 | Benro Polaris automático · 20 mm vertical +40° · Teide en la posición 3, Orión en la 4 | img/iz_p{n}.jpg
-02:33-02:37 | RGB 22 mm | M42 corta | 3x10 + 3x30 | Con el control manual del Polaris apunta a ojo a Orión, M42 cerca del centro; después el Polaris queda libre | img/iz_p4.jpg`},
+01:36-01:54 | RGB 20 mm | Preparación | - | Puesta en estación del Polaris, enfoque y programar la panorámica: 6 posiciones de 330° a 150° cada 36° (40 % de solape), 20 mm vertical +40°, 6 × 60 s por posición | img/iz_p1.jpg
+01:54-02:33 | RGB 20 mm | Panorámica | pano 330,294,258,222,186,150 · 6x60 · pausa 4 | Benro Polaris automático · 20 mm vertical +40° · Teide en la posición 3, Orión en la 4 | img/iz_p{n}.jpg
+02:33-02:37 | RGB 20 mm | M42 corta | 3x10 + 3x30 | Con el control manual del Polaris apunta a ojo a Orión, M42 cerca del centro; después el Polaris queda libre | img/iz_p4.jpg`},
 {id:'izana',name:'Arco de invierno · Izaña · 9→10 dic',date:'2026-12-09',text:`# Arco de invierno sobre el Teide · composición 03:52
 @vista | img/Arco_Izana_9-10_RGB.jpg | Arco completo · suelo y paneles RGB (22 mm)
 @vista | img/Arco_Izana_9-10_Ha.jpg | Arco completo · paneles Hα (35 mm)
